@@ -543,9 +543,129 @@
     letter-spacing: 1px;
     margin-bottom: 12px;
   }
+
+  /* LOGIN SCREEN */
+  #loginScreen {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    flex-direction: column;
+  }
+  #loginScreen.hidden { display: none; }
+  .login-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 40px 36px;
+    width: 340px;
+    max-width: 90vw;
+    text-align: center;
+  }
+  .login-icon {
+    font-size: 42px;
+    margin-bottom: 16px;
+  }
+  .login-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 26px;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+  .login-sub {
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-bottom: 28px;
+  }
+  .login-input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    text-align: center;
+    letter-spacing: 3px;
+    margin-bottom: 14px;
+    transition: border-color 0.15s;
+  }
+  .login-input:focus { outline: none; border-color: var(--accent); }
+  .login-input.error { border-color: var(--accent3); animation: shake 0.3s; }
+  .login-btn {
+    width: 100%;
+    padding: 12px;
+    background: var(--accent);
+    color: #0a0c11;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .login-btn:hover { background: #6fffbe; }
+  .login-error {
+    font-size: 12px;
+    color: var(--accent3);
+    margin-top: 10px;
+    min-height: 18px;
+  }
+  .login-hint {
+    font-size: 11px;
+    color: var(--text-faint);
+    margin-top: 20px;
+  }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+
+  /* PW CHANGE */
+  .pw-change-link {
+    font-size: 11px;
+    color: var(--text-faint);
+    cursor: pointer;
+    text-decoration: underline;
+    background: none;
+    border: none;
+    padding: 0;
+    margin-top: 8px;
+    display: block;
+    width: 100%;
+    text-align: center;
+  }
+  .pw-change-link:hover { color: var(--text-dim); }
 </style>
 </head>
 <body>
+
+<!-- LOGIN SCREEN -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-icon">🔐</div>
+    <div class="login-title">CodeWork</div>
+    <div class="login-sub">Bitte Passwort eingeben</div>
+    <input
+      class="login-input"
+      type="password"
+      id="pwInput"
+      placeholder="••••••••"
+      onkeydown="if(event.key==='Enter')checkLogin()"
+      autocomplete="current-password"
+    >
+    <button class="login-btn" onclick="checkLogin()">Anmelden</button>
+    <div class="login-error" id="loginError"></div>
+    <div class="login-hint">Erstmaliger Zugriff? Standardpasswort: <strong style="color:var(--accent);letter-spacing:1px">codework</strong></div>
+    <button class="pw-change-link" onclick="showChangePw()">Passwort ändern</button>
+  </div>
+</div>
 
 <!-- SIDEBAR -->
 <aside class="sidebar">
@@ -1140,9 +1260,66 @@ function showToast(msg, err = false) {
   setTimeout(() => t.classList.remove('show'), 2800);
 }
 
+// ─── PASSWORTSCHUTZ ──────────────────────────────────────
+const PW_KEY = 'codework_pw';
+const SESSION_KEY = 'codework_session';
+const DEFAULT_PW = 'codework';
+
+function getStoredPw() {
+  return localStorage.getItem(PW_KEY) || DEFAULT_PW;
+}
+
+function checkLogin() {
+  const input = document.getElementById('pwInput').value;
+  const err = document.getElementById('loginError');
+  if (input === getStoredPw()) {
+    sessionStorage.setItem(SESSION_KEY, '1');
+    document.getElementById('loginScreen').classList.add('hidden');
+    err.textContent = '';
+    renderDashboard();
+    renderTable();
+  } else {
+    err.textContent = 'Falsches Passwort. Bitte erneut versuchen.';
+    const inp = document.getElementById('pwInput');
+    inp.classList.add('error');
+    inp.value = '';
+    setTimeout(() => inp.classList.remove('error'), 400);
+  }
+}
+
+function showChangePw() {
+  const neu = prompt('Neues Passwort eingeben (mind. 4 Zeichen):');
+  if (neu === null) return;
+  if (neu.length < 4) { alert('Passwort zu kurz! Mindestens 4 Zeichen.'); return; }
+  const confirm = prompt('Passwort wiederholen:');
+  if (neu !== confirm) { alert('Passwörter stimmen nicht überein.'); return; }
+  localStorage.setItem(PW_KEY, neu);
+  alert('✅ Passwort wurde geändert!');
+}
+
+// Logout-Button in Sidebar einbauen
+document.querySelector('.sidebar-bottom').innerHTML += `
+  <button onclick="logout()" style="margin-top:12px;background:none;border:1px solid var(--border);color:var(--text-faint);border-radius:6px;padding:6px 10px;font-size:11px;cursor:pointer;width:100%;font-family:'DM Sans',sans-serif;" onmouseover="this.style.color='var(--accent3)'" onmouseout="this.style.color='var(--text-faint)'">🔒 Abmelden</button>
+`;
+
+function logout() {
+  sessionStorage.removeItem(SESSION_KEY);
+  location.reload();
+}
+
+// Session prüfen beim Start
+if (!sessionStorage.getItem(SESSION_KEY)) {
+  // Login anzeigen, App nicht laden
+  document.getElementById('pwInput').focus();
+} else {
+  document.getElementById('loginScreen').classList.add('hidden');
+}
+
 // ─── INIT ────────────────────────────────────────────────
-renderDashboard();
-renderTable();
+if (sessionStorage.getItem(SESSION_KEY)) {
+  renderDashboard();
+  renderTable();
+}
 
 // ─── SERVICE WORKER ──────────────────────────────────────
 if ('serviceWorker' in navigator) {
