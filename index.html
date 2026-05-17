@@ -690,8 +690,19 @@
     Kunden
   </button>
 
+  <div class="nav-section" style="margin-top:8px">Datensicherung</div>
+  <button class="nav-item" onclick="exportData()">
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    Backup exportieren
+  </button>
+  <button class="nav-item" onclick="document.getElementById('importFile').click()">
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    Backup importieren
+  </button>
+  <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+
   <div class="sidebar-bottom">
-    Daten werden lokal<br>im Browser gespeichert.
+    Daten lokal gespeichert.<br>Regelmäßig Backup exportieren!
   </div>
 </aside>
 
@@ -1258,6 +1269,52 @@ function showToast(msg, err = false) {
   t.style.color = err ? 'var(--accent3)' : 'var(--accent)';
   t.classList.add('show');
   setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ─── EXPORT / IMPORT ─────────────────────────────────────
+function exportData() {
+  const data = {
+    version: 1,
+    exportDatum: new Date().toISOString(),
+    auftraege: auftraege
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const datum = new Date().toISOString().slice(0, 10);
+  a.href = url;
+  a.download = `codework-backup-${datum}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Backup exportiert ✓');
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!data.auftraege || !Array.isArray(data.auftraege)) {
+        showToast('Ungültige Backup-Datei.', true);
+        return;
+      }
+      if (!confirm(`${data.auftraege.length} Aufträge importieren? Bestehende Daten werden dabei zusammengeführt.`)) return;
+      // Merge: existing IDs behalten, neue hinzufügen
+      const existingIds = new Set(auftraege.map(a => a.id));
+      const newEntries = data.auftraege.filter(a => !existingIds.has(a.id));
+      auftraege = [...auftraege, ...newEntries];
+      save();
+      renderDashboard();
+      renderTable();
+      showToast(`${newEntries.length} neue Aufträge importiert ✓`);
+    } catch {
+      showToast('Fehler beim Lesen der Datei.', true);
+    }
+    event.target.value = '';
+  };
+  reader.readAsText(file);
 }
 
 // ─── PASSWORTSCHUTZ ──────────────────────────────────────
