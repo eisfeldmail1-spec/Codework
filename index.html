@@ -1043,10 +1043,20 @@ function submitRechnungManuell(){
 function openRechnungAuftrag(){
   if (kunden.length===0){ alert('Bitte zuerst einen Kunden anlegen.'); openKundeForm(null); return; }
   rq = { kundeId: kunden[0].id, fahrzeugId: '', auftragId: '', satz: rq.satz||'' };
+  syncRqDefaults();
   renderRechnungAuftrag();
 }
-function onRqKundeChange(){ rq.kundeId = val('rqKunde'); rq.fahrzeugId=''; rq.auftragId=''; renderRechnungAuftrag(); }
-function onRqFahrzeugChange(){ rq.fahrzeugId = val('rqFahrzeug'); rq.auftragId=''; renderRechnungAuftrag(); }
+// Stellt sicher, dass rq.fahrzeugId/auftragId immer zu einer TATSÄCHLICH im Dropdown
+// ausgewählten Option passen – auch wenn der Browser automatisch die erste Option
+// vorausgewählt hat, ohne dass ein onchange-Event gefeuert wurde.
+function syncRqDefaults(){
+  const fzList = fahrzeuge.filter(f=>f.kundeId===rq.kundeId);
+  if (!fzList.some(f=>f.id===rq.fahrzeugId)) rq.fahrzeugId = fzList[0] ? fzList[0].id : '';
+  const aufList = auftraege.filter(a=>a.fahrzeugId===rq.fahrzeugId);
+  if (!aufList.some(a=>a.id===rq.auftragId)) rq.auftragId = '';
+}
+function onRqKundeChange(){ rq.kundeId = val('rqKunde'); rq.fahrzeugId=''; rq.auftragId=''; syncRqDefaults(); renderRechnungAuftrag(); }
+function onRqFahrzeugChange(){ rq.fahrzeugId = val('rqFahrzeug'); rq.auftragId=''; syncRqDefaults(); renderRechnungAuftrag(); }
 function onRqAuftragChange(){ rq.auftragId = val('rqAuftrag'); renderRechnungAuftrag(); }
 function toggleAlleErf(master){
   document.querySelectorAll('.erf-check').forEach(cb=>cb.checked = master.checked);
@@ -1062,7 +1072,7 @@ function updateRqSumme(){
 
 function renderRechnungAuftrag(){
   const fzList = fahrzeuge.filter(f=>f.kundeId===rq.kundeId);
-  const aufList = fahrzeuge.length ? auftraege.filter(a=>a.fahrzeugId===rq.fahrzeugId) : [];
+  const aufList = rq.fahrzeugId ? auftraege.filter(a=>a.fahrzeugId===rq.fahrzeugId) : [];
   const auftrag = rq.auftragId ? getAuftrag(rq.auftragId) : null;
 
   let erfSection = '';
