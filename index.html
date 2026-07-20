@@ -255,6 +255,7 @@ input:disabled, select:disabled { opacity:.6; }
   <div class="nav-section">Verwaltung</div>
   <button class="nav-item" onclick="showPage('auftraege', this)">📋 Aufträge</button>
   <button class="nav-item" onclick="showPage('kunden', this)">👤 Kunden</button>
+  <button class="nav-item" onclick="showPage('einstellungen', this)">⚙️ Einstellungen</button>
   <div class="nav-section">Aktionen</div>
   <button class="nav-item accent-item" onclick="openRechnungAuswahl()">🧾 Rechnung erstellen</button>
   <button class="nav-item accent-item" onclick="openErfassungAuswahl()">⏱ Erfassung</button>
@@ -326,7 +327,10 @@ input:disabled, select:disabled { opacity:.6; }
   </div>
 
   <div id="page-einstellungen" class="page">
-    <div class="page-header"><div><div class="page-title">Einstellungen</div><div class="page-sub">Aktionen, Backup & Konto</div></div></div>
+    <div class="page-header"><div><div class="page-title">Einstellungen</div><div class="page-sub">Aktionen, Firmenprofil, Backup & Konto</div></div></div>
+    <div class="settings-card">
+      <div class="settings-row"><div><div class="settings-row-label">🏢 Firmenprofil</div><div class="settings-row-sub">Adresse, Steuernr. & Bankdaten für Rechnungen</div></div><button class="btn btn-ghost btn-sm" onclick="openFirmaForm()">Bearbeiten</button></div>
+    </div>
     <div class="settings-card">
       <div class="settings-row"><div><div class="settings-row-label">🧾 Rechnung erstellen</div><div class="settings-row-sub">Neue Rechnung als PDF</div></div><button class="btn btn-ghost btn-sm" onclick="openRechnungAuswahl()">Öffnen</button></div>
       <div class="settings-row"><div><div class="settings-row-label">⏱ Erfassung</div><div class="settings-row-sub">Arbeitszeit erfassen</div></div><button class="btn btn-ghost btn-sm" onclick="openErfassungAuswahl()">Öffnen</button></div>
@@ -363,11 +367,29 @@ const LS_RECHNUNGEN = 'codework_rechnungen_v2';
 const PW_KEY = 'codework_pw';
 const SESSION_KEY = 'codework_session';
 const DEFAULT_PW = 'codework';
+const LS_FIRMA = 'codework_firma';
+const DEFAULT_FIRMA = {
+  firma: 'Fahrzeugdiagnose Koblenz',
+  strasse: 'In der Seit 11',
+  plzOrt: '56761 Gamlen',
+  telefon: '+49 175 1550790',
+  email: 'info@fahrzeugdiagnose-koblenz.de',
+  steuernr: '40/520/00757',
+  kleinunternehmer: true,
+  ustSatz: 19,
+  kontoinhaber: 'Kevin Eisfeld',
+  iban: 'DE59 5001 0517 5417 2637 66',
+  bic: 'INGDDEFFXXX',
+  bank: 'ING',
+  zahlungsziel: 14
+};
 
 let kunden = JSON.parse(localStorage.getItem(LS_KUNDEN) || '[]');
 let fahrzeuge = JSON.parse(localStorage.getItem(LS_FAHRZEUGE) || '[]');
 let auftraege = JSON.parse(localStorage.getItem(LS_AUFTRAEGE) || '[]');
 let rechnungen = JSON.parse(localStorage.getItem(LS_RECHNUNGEN) || '[]');
+let firma = Object.assign({}, DEFAULT_FIRMA, JSON.parse(localStorage.getItem(LS_FIRMA) || '{}'));
+function saveFirmaLS(){ localStorage.setItem(LS_FIRMA, JSON.stringify(firma)); }
 
 // Migration guard: alte Version ohne kundeId aussortieren, damit die App nicht crasht
 auftraege = auftraege.filter(a => a.hasOwnProperty('kundeId'));
@@ -506,6 +528,46 @@ function showChangePw(){
   showToast('Passwort geändert ✓');
 }
 function logout(){ sessionStorage.removeItem(SESSION_KEY); location.reload(); }
+
+// ═══════════════════════════════════════════════════════
+// FIRMENPROFIL (für Rechnungskopf/-fuß)
+// ═══════════════════════════════════════════════════════
+function openFirmaForm(){
+  const body = `
+    <div class="form-grid">
+      <div class="form-group full"><label>Firmenname</label><input type="text" id="frFirma" value="${esc(firma.firma)}"></div>
+      <div class="form-group full"><label>Straße & Hausnummer</label><input type="text" id="frStrasse" value="${esc(firma.strasse)}"></div>
+      <div class="form-group"><label>PLZ & Ort</label><input type="text" id="frPlzOrt" value="${esc(firma.plzOrt)}"></div>
+      <div class="form-group"><label>Steuernummer</label><input type="text" id="frSteuernr" value="${esc(firma.steuernr)}"></div>
+      <div class="form-group"><label>Telefon</label><input type="text" id="frTelefon" value="${esc(firma.telefon)}"></div>
+      <div class="form-group"><label>E-Mail</label><input type="text" id="frEmail" value="${esc(firma.email)}"></div>
+      <div class="form-group full">
+        <label style="display:flex;align-items:center;gap:8px;text-transform:none">
+          <input type="checkbox" id="frKlein" ${firma.kleinunternehmer?'checked':''} style="width:18px;height:18px;accent-color:var(--accent)" onchange="document.getElementById('frUstWrap').style.display=this.checked?'none':'flex'">
+          Kleinunternehmer nach §19 UStG (keine Umsatzsteuer ausgewiesen)
+        </label>
+      </div>
+      <div class="form-group" id="frUstWrap" style="display:${firma.kleinunternehmer?'none':'flex'}"><label>Umsatzsteuersatz (%)</label><input type="number" id="frUstSatz" value="${firma.ustSatz}" min="0" step="1"></div>
+      <div class="form-group full"><label>Kontoinhaber</label><input type="text" id="frKontoinhaber" value="${esc(firma.kontoinhaber)}"></div>
+      <div class="form-group"><label>IBAN</label><input type="text" id="frIban" value="${esc(firma.iban)}"></div>
+      <div class="form-group"><label>BIC</label><input type="text" id="frBic" value="${esc(firma.bic)}"></div>
+      <div class="form-group"><label>Bank</label><input type="text" id="frBank" value="${esc(firma.bank)}"></div>
+      <div class="form-group"><label>Zahlungsziel (Tage)</label><input type="number" id="frZiel" value="${firma.zahlungsziel}" min="0" step="1"></div>
+    </div>`;
+  const footer = `<button class="btn btn-ghost" onclick="closeGenModal()">Abbrechen</button><button class="btn btn-primary" onclick="saveFirma()">Speichern</button>`;
+  openGenModal('Firmenprofil', body, footer);
+}
+function saveFirma(){
+  firma = {
+    firma: val('frFirma'), strasse: val('frStrasse'), plzOrt: val('frPlzOrt'),
+    telefon: val('frTelefon'), email: val('frEmail'), steuernr: val('frSteuernr'),
+    kleinunternehmer: document.getElementById('frKlein').checked,
+    ustSatz: parseFloat(val('frUstSatz'))||0,
+    kontoinhaber: val('frKontoinhaber'), iban: val('frIban'), bic: val('frBic'), bank: val('frBank'),
+    zahlungsziel: parseInt(val('frZiel'))||0
+  };
+  saveFirmaLS(); closeGenModal(); showToast('Firmenprofil gespeichert ✓');
+}
 
 // ═══════════════════════════════════════════════════════
 // KUNDEN
@@ -1016,6 +1078,7 @@ function renderRechnungManuell(){
       <div class="form-group full"><label>Tätigkeit</label><textarea id="rmTaetigkeit" placeholder="Beschreibung der Leistung"></textarea></div>
       <div class="form-group"><label>Zeit (Stunden)</label><input type="number" id="rmStunden" min="0" step="0.25" value="1" oninput="updateRmSumme()"></div>
       <div class="form-group"><label>Betrag (€/h)</label><input type="number" id="rmSatz" min="0" step="1" value="${esc(rq.satz)}" oninput="rq.satz=this.value;updateRmSumme()"></div>
+      <div class="form-group full"><label>Leistungsdatum *</label><input type="date" id="rmLeistungsdatum" value="${new Date().toISOString().slice(0,10)}"></div>
     </div>
     <div class="sum-header" style="margin-top:14px"><span>Gesamtbetrag</span><span class="val" id="rmSumme">€ 0,00</span></div>`;
   const footer = `
@@ -1033,10 +1096,12 @@ function submitRechnungManuell(){
   const kundeId = val('rmKunde'), fahrzeugId = val('rmFahrzeug');
   const taetigkeit = val('rmTaetigkeit') || 'Erbrachte Leistung';
   const stunden = parseFloat(val('rmStunden'))||0, satz = parseFloat(val('rmSatz'))||0;
+  const leistungsdatum = val('rmLeistungsdatum');
   if (!kundeId || !fahrzeugId){ showToast('Kunde und Fahrzeug erforderlich.', true); return; }
   if (stunden<=0 || satz<=0){ showToast('Zeit und Satz müssen größer 0 sein.', true); return; }
+  if (!leistungsdatum){ showToast('Leistungsdatum ist Pflicht.', true); return; }
   const positionen = [{ taetigkeit, stunden, satz, betrag: Math.round(stunden*satz*100)/100 }];
-  generateAndSaveRechnung({ typ:'manuell', kundeId, fahrzeugId, auftragId:null, positionen });
+  generateAndSaveRechnung({ typ:'manuell', kundeId, fahrzeugId, auftragId:null, positionen, leistungsdatum, leistungsdatumLabel: formatDate(leistungsdatum) });
 }
 
 // ── Auftrag & Erfassung ─────────────────────────────────
@@ -1130,17 +1195,25 @@ function submitRechnungAuftrag(){
     const stunden = parseFloat(cb.dataset.stunden)||0;
     return { taetigkeit: `${formatDate(cb.dataset.datum)}: ${cb.dataset.taetigkeit||'Arbeitszeit'}`, stunden, satz, betrag: Math.round(stunden*satz*100)/100 };
   });
-  generateAndSaveRechnung({ typ:'auftrag', kundeId, fahrzeugId, auftragId, positionen });
+  // Leistungsdatum: Datum bzw. Zeitraum aus den gewählten Erfassungen ableiten (Pflichtangabe §14 UStG)
+  const datumsListe = checked.map(cb=>cb.dataset.datum).filter(Boolean).sort();
+  const minD = datumsListe[0], maxD = datumsListe[datumsListe.length-1];
+  const leistungsdatumLabel = (minD===maxD) ? formatDate(minD) : `${formatDate(minD)} – ${formatDate(maxD)}`;
+  generateAndSaveRechnung({ typ:'auftrag', kundeId, fahrzeugId, auftragId, positionen, leistungsdatum:minD, leistungsdatumLabel });
 }
 
 // ── PDF-Generierung ──────────────────────────────────────
 function generateAndSaveRechnung(data){
   const rechNr = nextNr('R', rechnungen, 'rechNr');
-  const gesamt = data.positionen.reduce((s,p)=>s+p.betrag,0);
+  const zwischensumme = data.positionen.reduce((s,p)=>s+p.betrag,0);
+  const ustSatz = firma.kleinunternehmer ? 0 : (firma.ustSatz||0);
+  const ust = Math.round(zwischensumme * (ustSatz/100) * 100)/100;
+  const gesamt = Math.round((zwischensumme + ust)*100)/100;
   const rechnung = {
     id: genId(), rechNr, datum: new Date().toISOString().slice(0,10),
+    leistungsdatum: data.leistungsdatum||'', leistungsdatumLabel: data.leistungsdatumLabel||'',
     kundeId: data.kundeId, fahrzeugId: data.fahrzeugId, auftragId: data.auftragId||null,
-    typ: data.typ, positionen: data.positionen, gesamt
+    typ: data.typ, positionen: data.positionen, zwischensumme, ustSatz, ust, gesamt
   };
   rechnungen.unshift(rechnung); saveRechnungenLS();
   try { generatePDF(rechnung); } catch(e){ console.error(e); showToast('PDF-Fehler: '+e.message, true); return; }
@@ -1152,59 +1225,100 @@ function generatePDF(rechnung){
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF();
   const k = getKunde(rechnung.kundeId), f = getFahrzeug(rechnung.fahrzeugId);
+  const pageW = 210, marginL = 20, marginR = 190;
 
-  doc.setFont('helvetica','bold'); doc.setFontSize(22);
-  doc.setTextColor(20,20,20);
-  doc.text('Rechnung', 15, 22);
+  // ── Kopfzeile ──
+  doc.setFont('helvetica','bold'); doc.setFontSize(20); doc.setTextColor(20,20,20);
+  doc.text('RECHNUNG', pageW/2, 20, { align:'center' });
 
-  doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(80,80,80);
-  doc.text(`Rechnungsnr.: ${rechnung.rechNr}`, 15, 32);
-  doc.text(`Datum: ${formatDate(rechnung.datum)}`, 15, 37);
-  if (f) doc.text(`Fahrzeug: ${f.kennzeichen||''} – ${f.hersteller||''} ${f.modell||''}`.trim(), 15, 42);
+  // Links: Rechnungsnr / Rechnungsdatum / Leistungsdatum
+  doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(30,30,30);
+  let ly = 36;
+  doc.text('Rechnungsnummer:', marginL, ly); doc.text(rechnung.rechNr, marginL+45, ly); ly+=6;
+  doc.text('Rechnungsdatum:', marginL, ly); doc.text(formatDate(rechnung.datum), marginL+45, ly); ly+=6;
+  doc.text('Leistungsdatum:', marginL, ly); doc.text(rechnung.leistungsdatumLabel || formatDate(rechnung.datum), marginL+45, ly);
 
-  doc.setFont('helvetica','bold'); doc.setFontSize(10); doc.setTextColor(20,20,20);
-  doc.text('Rechnungsempfänger:', 120, 32);
+  // Rechts: eigene Firmendaten
+  let ry = 36;
+  doc.setFont('helvetica','bold'); doc.text(firma.firma||'', marginR, ry, {align:'right'}); ry+=5;
   doc.setFont('helvetica','normal');
-  let ry = 37;
+  if (firma.strasse){ doc.text(firma.strasse, marginR, ry, {align:'right'}); ry+=5; }
+  if (firma.plzOrt){ doc.text(firma.plzOrt, marginR, ry, {align:'right'}); ry+=5; }
+  if (firma.telefon){ doc.text('Tel.: '+firma.telefon, marginR, ry, {align:'right'}); ry+=5; }
+  if (firma.email){ doc.text(firma.email, marginR, ry, {align:'right'}); ry+=5; }
+  if (firma.steuernr){ doc.text('Steuernr.: '+firma.steuernr, marginR, ry, {align:'right'}); ry+=5; }
+
+  // ── Rechnungsempfänger ──
+  let ey = 62;
+  doc.setFont('helvetica','bold'); doc.setFontSize(10);
+  doc.text('Rechnung an:', marginL, ey); ey+=6;
+  doc.setFont('helvetica','normal');
   const kLines = [];
   if (k.firma) kLines.push(k.firma);
   const nm = `${k.vorname||''} ${k.nachname||''}`.trim();
   if (nm) kLines.push(nm);
-  if (k.adresse) doc.splitTextToSize(k.adresse, 70).forEach(l=>kLines.push(l));
-  kLines.forEach(l=>{ doc.text(l, 120, ry); ry+=5; });
+  if (k.adresse) doc.splitTextToSize(k.adresse, 90).forEach(l=>kLines.push(l));
+  kLines.forEach(l=>{ doc.text(l, marginL, ey); ey+=5; });
+  if (f){
+    doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(90,90,90);
+    doc.text(`Fahrzeug: ${f.kennzeichen||''} – ${f.hersteller||''} ${f.modell||''}`.trim(), marginL, ey+2);
+    doc.setTextColor(30,30,30);
+  }
 
-  let y = 60;
-  doc.setFillColor(240,240,240);
-  doc.rect(15, y-6, 180, 8, 'F');
+  // ── Positionstabelle ──
+  let y = 92;
+  const colPos=marginL, colLeistung=marginL+12, colMenge=134, colEinzel=152, colGesamt=189;
+  doc.setFillColor(221,221,221);
+  doc.rect(marginL, y-5.5, marginR-marginL, 8, 'F');
   doc.setFont('helvetica','bold'); doc.setFontSize(9);
-  doc.text('Tätigkeit', 17, y);
-  doc.text('Std.', 130, y);
-  doc.text('Satz (€/h)', 150, y);
-  doc.text('Betrag (€)', 178, y);
-  y += 10;
+  doc.text('Pos.', colPos, y);
+  doc.text('Leistung / Beschreibung', colLeistung, y);
+  doc.text('Menge', colMenge, y, {align:'center'});
+  doc.text('Einzelpreis (€)', colEinzel, y, {align:'center'});
+  doc.text('Gesamt (€)', colGesamt, y, {align:'right'});
+  y += 9;
 
   doc.setFont('helvetica','normal');
-  rechnung.positionen.forEach(p=>{
-    const lines = doc.splitTextToSize(p.taetigkeit || '-', 105);
-    doc.text(lines, 17, y);
-    doc.text(String(p.stunden.toFixed(2)), 130, y);
-    doc.text(fmt(p.satz), 150, y);
-    doc.text(fmt(p.betrag), 178, y);
-    y += Math.max(6, lines.length*5) + 3;
-    if (y > 260){ doc.addPage(); y = 20; }
+  rechnung.positionen.forEach((p,idx)=>{
+    const lines = doc.splitTextToSize(p.taetigkeit || '-', 108);
+    doc.text(String(idx+1), colPos, y);
+    doc.text(lines, colLeistung, y);
+    doc.text(String(p.stunden.toFixed(2)).replace('.',','), colMenge, y, {align:'center'});
+    doc.text(fmt(p.satz), colEinzel, y, {align:'center'});
+    doc.text(fmt(p.betrag), colGesamt, y, {align:'right'});
+    y += Math.max(6, lines.length*5) + 2;
+    if (y > 250){ doc.addPage(); y = 20; }
   });
 
+  // ── Summenblock ──
   y += 4;
-  doc.setDrawColor(200,200,200);
-  doc.line(15, y, 195, y);
-  y += 8;
-  doc.setFont('helvetica','bold'); doc.setFontSize(12);
-  doc.text('Gesamtbetrag:', 130, y);
-  doc.text(`€ ${fmt(rechnung.gesamt)}`, 178, y);
+  doc.setDrawColor(200,200,200); doc.line(marginL, y, marginR, y); y += 7;
+  doc.setFont('helvetica','normal'); doc.setFontSize(10);
+  doc.text('Zwischensumme:', 152, y, {align:'right'}); doc.text(`${fmt(rechnung.zwischensumme)} €`, colGesamt, y, {align:'right'}); y+=6;
+  doc.text(firma.kleinunternehmer ? 'Umsatzsteuer:' : `Umsatzsteuer (${rechnung.ustSatz}%):`, 152, y, {align:'right'});
+  doc.text(`${fmt(rechnung.ust)} €`, colGesamt, y, {align:'right'}); y+=7;
+  doc.setFont('helvetica','bold'); doc.setFontSize(11);
+  doc.text('Gesamtbetrag:', 152, y, {align:'right'}); doc.text(`${fmt(rechnung.gesamt)} €`, colGesamt, y, {align:'right'});
+  y += 10;
 
-  y += 20;
-  doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(140,140,140);
-  doc.text('Erstellt mit CodeWork Auftragsverwaltung.', 15, y);
+  doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(90,90,90);
+  if (firma.kleinunternehmer){
+    doc.text('Gemäß §19 UStG wird keine Umsatzsteuer berechnet.', marginL, y);
+  }
+  y += 12;
+
+  // ── Zahlungsinformationen ──
+  doc.setFont('helvetica','bold'); doc.setFontSize(10); doc.setTextColor(20,20,20);
+  doc.text('Zahlungsinformationen', marginL, y); y+=6;
+  doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(60,60,60);
+  if (firma.kontoinhaber){ doc.text('Kontoinhaber: '+firma.kontoinhaber, marginL, y); y+=5; }
+  if (firma.iban){ doc.text('IBAN: '+firma.iban, marginL, y); y+=5; }
+  if (firma.bic){ doc.text('BIC: '+firma.bic, marginL, y); y+=5; }
+  if (firma.bank){ doc.text('Bank: '+firma.bank, marginL, y); y+=5; }
+  doc.text(`Zahlungsziel: ${firma.zahlungsziel} Tage ohne Abzug`, marginL, y); y+=12;
+
+  doc.setFont('helvetica','italic'); doc.setFontSize(9); doc.setTextColor(90,90,90);
+  doc.text('Vielen Dank für Ihren Auftrag!', marginL, y);
 
   doc.save(`Rechnung-${rechnung.rechNr}.pdf`);
 }
@@ -1263,7 +1377,7 @@ function renderDashboard(){
 // EXPORT / IMPORT
 // ═══════════════════════════════════════════════════════
 function exportData(){
-  const data = { version:2, exportDatum:new Date().toISOString(), kunden, fahrzeuge, auftraege, rechnungen };
+  const data = { version:2, exportDatum:new Date().toISOString(), kunden, fahrzeuge, auftraege, rechnungen, firma };
   const blob = new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -1281,6 +1395,7 @@ function importData(event){
       const data = JSON.parse(e.target.result);
       if (data.version === 2 && Array.isArray(data.kunden)){
         if (!confirm(`${data.kunden.length} Kunden, ${data.fahrzeuge.length} Fahrzeuge, ${data.auftraege.length} Aufträge importieren?`)) return;
+        if (data.firma){ firma = Object.assign({}, DEFAULT_FIRMA, data.firma); saveFirmaLS(); }
         const exK = new Set(kunden.map(k=>k.id)), exF = new Set(fahrzeuge.map(f=>f.id)), exA = new Set(auftraege.map(a=>a.id)), exR = new Set(rechnungen.map(r=>r.id));
         kunden = [...kunden, ...data.kunden.filter(k=>!exK.has(k.id))];
         fahrzeuge = [...fahrzeuge, ...data.fahrzeuge.filter(f=>!exF.has(f.id))];
