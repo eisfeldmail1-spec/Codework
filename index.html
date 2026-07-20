@@ -11,1376 +11,1311 @@
 <meta name="apple-mobile-web-app-title" content="CodeWork">
 <link rel="apple-touch-icon" href="icon-192.svg">
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
-  :root {
-    --bg: #0d0f14;
-    --surface: #13161d;
-    --surface2: #1a1e28;
-    --surface3: #222738;
-    --border: #2a2f3f;
-    --accent: #4fffb0;
-    --accent2: #7b61ff;
-    --accent3: #ff6b6b;
-    --text: #e8eaf0;
-    --text-dim: #7a8099;
-    --text-faint: #3d4258;
-    --gold: #ffd166;
-    --radius: 12px;
-    --radius-sm: 8px;
-  }
+:root {
+  --bg: #0d0f14; --surface: #13161d; --surface2: #1a1e28; --surface3: #222738;
+  --border: #2a2f3f; --accent: #4fffb0; --accent2: #7b61ff; --accent3: #ff6b6b;
+  --text: #e8eaf0; --text-dim: #7a8099; --text-faint: #3d4258; --gold: #ffd166;
+  --radius: 12px; --radius-sm: 8px; --sidebar-w: 220px; --bottom-nav-h: 64px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; font-size:14px; -webkit-font-smoothing:antialiased; }
 
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+.sidebar { width:var(--sidebar-w); min-height:100vh; background:var(--surface); border-right:1px solid var(--border); display:flex; flex-direction:column; position:fixed; top:0; left:0; z-index:100; padding:0 0 24px; }
+.logo { padding:28px 24px 20px; border-bottom:1px solid var(--border); margin-bottom:12px; }
+.logo-title { font-family:'DM Serif Display',serif; font-size:20px; color:var(--accent); letter-spacing:-0.5px; }
+.logo-sub { font-size:11px; color:var(--text-dim); margin-top:2px; font-family:'DM Mono',monospace; letter-spacing:0.5px; }
+.nav-section { padding:8px 12px 4px; font-size:10px; text-transform:uppercase; letter-spacing:1.5px; color:var(--text-faint); font-weight:600; }
+.nav-item { display:flex; align-items:center; gap:10px; padding:10px 16px; margin:2px 8px; border-radius:var(--radius-sm); cursor:pointer; color:var(--text-dim); transition:all .15s; font-size:14px; border:none; background:none; width:calc(100% - 16px); text-align:left; }
+.nav-item:hover { background:var(--surface2); color:var(--text); }
+.nav-item.active { background:var(--surface3); color:var(--accent); font-weight:500; }
+.nav-item.accent-item { color: var(--accent); }
+.sidebar-bottom { margin-top:auto; padding:16px 20px 0; border-top:1px solid var(--border); font-size:11px; color:var(--text-faint); line-height:1.6; }
 
-  body {
-    font-family: 'DM Sans', sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    min-height: 100vh;
-    display: flex;
-    font-size: 14px;
-  }
+.mobile-topbar { display:none; position:fixed; top:0; left:0; right:0; height:56px; background:var(--surface); border-bottom:1px solid var(--border); align-items:center; justify-content:space-between; padding:0 16px; padding-top:env(safe-area-inset-top); z-index:100; }
+.mobile-logo { font-family:'DM Serif Display',serif; font-size:18px; color:var(--accent); }
+.icon-btn-group { display:flex; gap:8px; }
+.icon-btn { width:34px; height:34px; border-radius:9px; background:var(--surface2); border:1px solid var(--border); color:var(--text-dim); display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:16px; }
 
-  /* SIDEBAR */
-  .sidebar {
-    width: 220px;
-    min-height: 100vh;
-    background: var(--surface);
-    border-right: 1px solid var(--border);
-    display: flex;
-    flex-direction: column;
-    position: fixed;
-    top: 0; left: 0;
-    z-index: 100;
-    padding: 0 0 24px;
-  }
+.bottom-nav { display:none; position:fixed; bottom:0; left:0; right:0; height:var(--bottom-nav-h); padding-bottom:env(safe-area-inset-bottom); background:var(--surface); border-top:1px solid var(--border); z-index:100; justify-content:space-around; align-items:center; }
+.bottom-nav-item { display:flex; flex-direction:column; align-items:center; gap:3px; padding:8px 12px; cursor:pointer; border:none; background:none; color:var(--text-faint); transition:color .15s; flex:1; }
+.bottom-nav-item.active { color:var(--accent); }
+.bottom-nav-item span { font-size:10px; font-weight:500; }
 
-  .logo {
-    padding: 28px 24px 20px;
-    border-bottom: 1px solid var(--border);
-    margin-bottom: 12px;
-  }
-  .logo-title {
-    font-family: 'DM Serif Display', serif;
-    font-size: 20px;
-    color: var(--accent);
-    letter-spacing: -0.5px;
-  }
-  .logo-sub {
-    font-size: 11px;
-    color: var(--text-dim);
-    margin-top: 2px;
-    font-family: 'DM Mono', monospace;
-    letter-spacing: 0.5px;
-  }
+.main { margin-left:var(--sidebar-w); padding:32px 36px; max-width:calc(100vw - var(--sidebar-w)); min-height:100vh; }
+.page { display:none; }
+.page.active { display:block; }
+.page-header { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:24px; gap:12px; }
+.page-title { font-family:'DM Serif Display',serif; font-size:28px; color:var(--text); line-height:1.2; }
+.page-sub { color:var(--text-dim); font-size:13px; margin-top:4px; }
 
-  .nav-section {
-    padding: 8px 12px 4px;
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 1.5px;
-    color: var(--text-faint);
-    font-weight: 600;
-  }
+.btn { display:inline-flex; align-items:center; gap:7px; padding:9px 18px; border-radius:var(--radius-sm); font-size:13px; font-weight:500; cursor:pointer; border:none; transition:all .15s; white-space:nowrap; font-family:'DM Sans',sans-serif; }
+.btn-primary { background:var(--accent); color:#0a0c11; }
+.btn-primary:hover { background:#6fffbe; }
+.btn-ghost { background:var(--surface2); color:var(--text-dim); border:1px solid var(--border); }
+.btn-ghost:hover { color:var(--text); }
+.btn-danger { background:transparent; color:var(--accent3); border:1px solid var(--accent3); }
+.btn-danger:hover { background:var(--accent3); color:white; }
+.btn-accent2 { background:var(--accent2); color:white; }
+.btn-sm { padding:6px 12px; font-size:12px; }
+.btn-block { width:100%; justify-content:center; }
+.fab { display:none; position:fixed; bottom:calc(var(--bottom-nav-h) + 16px + env(safe-area-inset-bottom)); right:20px; width:52px; height:52px; border-radius:50%; background:var(--accent); color:#0a0c11; border:none; font-size:24px; cursor:pointer; align-items:center; justify-content:center; box-shadow:0 4px 20px rgba(79,255,176,.35); z-index:90; }
 
-  .nav-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 16px;
-    margin: 2px 8px;
-    border-radius: var(--radius-sm);
-    cursor: pointer;
-    color: var(--text-dim);
-    transition: all 0.15s;
-    font-size: 14px;
-    font-weight: 400;
-    border: none;
-    background: none;
-    width: calc(100% - 16px);
-    text-align: left;
-  }
-  .nav-item:hover { background: var(--surface2); color: var(--text); }
-  .nav-item.active { background: var(--surface3); color: var(--accent); font-weight: 500; }
-  .nav-item svg { flex-shrink: 0; opacity: 0.8; }
-  .nav-item.active svg { opacity: 1; }
+.kpi-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; margin-bottom:24px; }
+.kpi-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px; position:relative; overflow:hidden; }
+.kpi-card::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:var(--card-accent,var(--accent)); }
+.kpi-label { font-size:10px; text-transform:uppercase; letter-spacing:1px; color:var(--text-dim); margin-bottom:8px; font-weight:500; }
+.kpi-value { font-family:'DM Mono',monospace; font-size:22px; font-weight:500; color:var(--text); line-height:1; }
+.kpi-sub { font-size:11px; color:var(--text-dim); margin-top:5px; }
 
-  .sidebar-bottom {
-    margin-top: auto;
-    padding: 16px 20px 0;
-    border-top: 1px solid var(--border);
-    font-size: 11px;
-    color: var(--text-faint);
-    line-height: 1.6;
-  }
+.chart-section { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:24px; }
+.chart-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px; }
+.chart-title { font-size:12px; font-weight:600; color:var(--text-dim); margin-bottom:12px; text-transform:uppercase; letter-spacing:.5px; }
+.bar-chart { display:flex; align-items:flex-end; gap:4px; height:80px; }
+.bar-wrap { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; height:100%; }
+.bar-spacer { flex:1; display:flex; align-items:flex-end; width:100%; }
+.bar { width:100%; min-height:3px; border-radius:3px 3px 0 0; background:var(--accent); opacity:.85; }
+.bar-label { font-size:8px; color:var(--text-faint); font-family:'DM Mono',monospace; }
 
-  /* MAIN */
-  .main {
-    margin-left: 220px;
-    flex: 1;
-    padding: 32px 36px;
-    max-width: calc(100vw - 220px);
-  }
+.status { display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:500; padding:3px 8px; border-radius:20px; }
+.status-dot { width:6px; height:6px; border-radius:50%; flex-shrink:0; }
+.status-anfrage { background:rgba(123,97,255,.15); color:var(--accent2); } .status-anfrage .status-dot { background:var(--accent2); }
+.status-aktiv { background:rgba(79,255,176,.12); color:var(--accent); } .status-aktiv .status-dot { background:var(--accent); }
+.status-abgeschlossen { background:rgba(255,209,102,.12); color:var(--gold); } .status-abgeschlossen .status-dot { background:var(--gold); }
+.status-storniert { background:rgba(255,107,107,.12); color:var(--accent3); } .status-storniert .status-dot { background:var(--accent3); }
 
-  .page { display: none; }
-  .page.active { display: block; }
+.table-wrap { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; }
+.table-toolbar { display:flex; align-items:center; gap:10px; padding:12px 16px; border-bottom:1px solid var(--border); flex-wrap:wrap; }
+.search-input { background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:8px 12px; color:var(--text); font-size:13px; flex:1; min-width:120px; }
+.search-input::placeholder { color:var(--text-faint); }
+.search-input:focus { outline:none; border-color:var(--accent); }
+.filter-select { background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:8px 10px; color:var(--text-dim); font-size:12px; cursor:pointer; }
+.desktop-table { display:table; width:100%; border-collapse:collapse; }
+.desktop-table th { text-align:left; padding:10px 16px; font-size:10px; text-transform:uppercase; letter-spacing:.8px; color:var(--text-dim); font-weight:600; border-bottom:1px solid var(--border); background:var(--surface); white-space:nowrap; }
+.desktop-table td { padding:12px 16px; font-size:13px; border-bottom:1px solid var(--border); color:var(--text); vertical-align:middle; }
+.desktop-table tr:last-child td { border-bottom:none; }
+.desktop-table tr:hover td { background:var(--surface2); cursor:pointer; }
+.mobile-list { display:none; }
+.mobile-card { padding:14px 16px; border-bottom:1px solid var(--border); cursor:pointer; display:flex; flex-direction:column; gap:6px; }
+.mobile-card:last-child { border-bottom:none; }
+.mobile-card:active { background:var(--surface2); }
+.mobile-card-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.mobile-card-name { font-weight:600; font-size:14px; }
+.mobile-card-nr { font-family:'DM Mono',monospace; font-size:11px; color:var(--text-dim); }
+.mobile-card-bottom { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.mobile-card-betrag { font-family:'DM Mono',monospace; font-size:14px; color:var(--accent); font-weight:500; }
+.mobile-card-date { font-size:11px; color:var(--text-dim); }
+.empty-state { text-align:center; padding:40px 20px; color:var(--text-dim); }
+.empty-state .icon { font-size:32px; margin-bottom:10px; opacity:.4; }
+.empty-state p { font-size:13px; }
+.mono { font-family:'DM Mono',monospace; font-size:12px; }
+.text-dim { color:var(--text-dim); }
 
-  /* PAGE HEADER */
-  .page-header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    margin-bottom: 28px;
-  }
-  .page-title {
-    font-family: 'DM Serif Display', serif;
-    font-size: 28px;
-    color: var(--text);
-    line-height: 1.2;
-  }
-  .page-sub {
-    color: var(--text-dim);
-    font-size: 13px;
-    margin-top: 4px;
-  }
+.fahrzeug-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px; margin-top:10px; }
+.fahrzeug-card { background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px; cursor:pointer; transition:border-color .15s; }
+.fahrzeug-card:hover { border-color:var(--accent); }
+.fahrzeug-plate { font-family:'DM Mono',monospace; font-weight:600; font-size:13px; color:var(--accent); margin-bottom:4px; }
+.fahrzeug-model { font-size:12px; }
+.fahrzeug-year { font-size:11px; margin-top:2px; }
 
-  /* BUTTONS */
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 9px 18px;
-    border-radius: var(--radius-sm);
-    font-family: 'DM Sans', sans-serif;
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
-    border: none;
-    transition: all 0.15s;
-  }
-  .btn-primary {
-    background: var(--accent);
-    color: #0a0c11;
-  }
-  .btn-primary:hover { background: #6fffbe; transform: translateY(-1px); }
-  .btn-ghost {
-    background: var(--surface2);
-    color: var(--text-dim);
-    border: 1px solid var(--border);
-  }
-  .btn-ghost:hover { color: var(--text); border-color: var(--text-faint); }
-  .btn-danger {
-    background: transparent;
-    color: var(--accent3);
-    border: 1px solid var(--accent3);
-  }
-  .btn-danger:hover { background: var(--accent3); color: white; }
-  .btn-sm { padding: 6px 12px; font-size: 12px; }
+.select-step-list { display:flex; flex-direction:column; gap:8px; max-height:50vh; overflow-y:auto; }
+.select-step-item { padding:12px 14px; background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); cursor:pointer; }
+.select-step-item:hover { border-color:var(--accent); }
+.select-step-item .t1 { font-weight:600; font-size:13px; }
+.select-step-item .t2 { font-size:11px; color:var(--text-dim); margin-top:2px; }
 
-  /* KPI CARDS */
-  .kpi-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: 16px;
-    margin-bottom: 32px;
-  }
-  .kpi-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 20px;
-    position: relative;
-    overflow: hidden;
-    transition: border-color 0.2s;
-  }
-  .kpi-card:hover { border-color: var(--text-faint); }
-  .kpi-card::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 2px;
-    background: var(--card-accent, var(--accent));
-  }
-  .kpi-label {
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: var(--text-dim);
-    margin-bottom: 10px;
-    font-weight: 500;
-  }
-  .kpi-value {
-    font-family: 'DM Mono', monospace;
-    font-size: 26px;
-    font-weight: 500;
-    color: var(--text);
-    line-height: 1;
-  }
-  .kpi-sub {
-    font-size: 11px;
-    color: var(--text-dim);
-    margin-top: 6px;
-  }
-  .kpi-icon {
-    position: absolute;
-    top: 16px; right: 16px;
-    opacity: 0.12;
-    font-size: 32px;
-  }
+.erf-row { display:flex; align-items:flex-start; gap:10px; padding:10px 12px; background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); margin-bottom:8px; }
+.erf-row-body { flex:1; cursor:pointer; }
+.erf-check { width:18px; height:18px; margin-top:2px; accent-color:var(--accent); flex-shrink:0; }
+.sum-header { display:flex; justify-content:space-between; align-items:center; padding:10px 14px; background:var(--surface2); border-radius:var(--radius-sm); margin-bottom:12px; font-weight:600; }
+.sum-header .val { font-family:'DM Mono',monospace; color:var(--accent); font-size:16px; }
 
-  /* CHART BARS */
-  .chart-section {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 20px;
-    margin-bottom: 32px;
-  }
-  .chart-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 20px;
-  }
-  .chart-title {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text);
-    margin-bottom: 16px;
-  }
-  .bar-chart {
-    display: flex;
-    align-items: flex-end;
-    gap: 6px;
-    height: 100px;
-  }
-  .bar-wrap {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    height: 100%;
-  }
-  .bar-spacer { flex: 1; display: flex; align-items: flex-end; width: 100%; }
-  .bar {
-    width: 100%;
-    min-height: 3px;
-    border-radius: 4px 4px 0 0;
-    background: var(--accent);
-    opacity: 0.85;
-    transition: opacity 0.2s;
-  }
-  .bar:hover { opacity: 1; }
-  .bar-label {
-    font-size: 9px;
-    color: var(--text-faint);
-    font-family: 'DM Mono', monospace;
-  }
+.rechnung-choice { display:flex; flex-direction:column; gap:12px; }
+.rechnung-choice-btn { padding:20px; background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius); cursor:pointer; text-align:left; }
+.rechnung-choice-btn:hover { border-color:var(--accent); }
+.rechnung-choice-btn .title { font-family:'DM Serif Display',serif; font-size:18px; margin-bottom:4px; }
+.rechnung-choice-btn .sub { font-size:12px; color:var(--text-dim); }
 
-  /* STATUS DOTS */
-  .status {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-size: 11px;
-    font-weight: 500;
-    padding: 3px 8px;
-    border-radius: 20px;
-  }
-  .status-dot { width: 6px; height: 6px; border-radius: 50%; }
-  .status-anfrage { background: rgba(123,97,255,0.15); color: var(--accent2); }
-  .status-anfrage .status-dot { background: var(--accent2); }
-  .status-aktiv { background: rgba(79,255,176,0.12); color: var(--accent); }
-  .status-aktiv .status-dot { background: var(--accent); }
-  .status-abgeschlossen { background: rgba(255,209,102,0.12); color: var(--gold); }
-  .status-abgeschlossen .status-dot { background: var(--gold); }
-  .status-storniert { background: rgba(255,107,107,0.12); color: var(--accent3); }
-  .status-storniert .status-dot { background: var(--accent3); }
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.75); display:flex; align-items:flex-end; justify-content:center; z-index:1000; backdrop-filter:blur(4px); opacity:0; pointer-events:none; transition:opacity .2s; }
+.modal-overlay.open { opacity:1; pointer-events:all; }
+.modal { background:var(--surface); border:1px solid var(--border); border-radius:16px 16px 0 0; width:100%; max-width:640px; max-height:92vh; overflow-y:auto; transform:translateY(20px); transition:transform .25s cubic-bezier(.32,.72,0,1); -webkit-overflow-scrolling:touch; }
+.modal-overlay.open .modal { transform:translateY(0); }
+.modal-handle { width:36px; height:4px; background:var(--border); border-radius:2px; margin:10px auto 0; }
+.modal-header { display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid var(--border); position:sticky; top:0; background:var(--surface); z-index:1; }
+.modal-title { font-family:'DM Serif Display',serif; font-size:18px; }
+.modal-close { width:30px; height:30px; border-radius:8px; background:var(--surface2); border:1px solid var(--border); color:var(--text-dim); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:16px; }
+.modal-body { padding:16px 20px; }
+.modal-footer { padding:12px 20px; padding-bottom:calc(12px + env(safe-area-inset-bottom)); border-top:1px solid var(--border); display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap; position:sticky; bottom:0; background:var(--surface); }
 
-  /* TABLE */
-  .table-wrap {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    overflow: hidden;
-  }
-  .table-toolbar {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 16px 20px;
-    border-bottom: 1px solid var(--border);
-  }
-  .search-input {
-    background: var(--surface2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 8px 12px;
-    color: var(--text);
-    font-family: 'DM Sans', sans-serif;
-    font-size: 13px;
-    width: 240px;
-    transition: border-color 0.15s;
-  }
-  .search-input::placeholder { color: var(--text-faint); }
-  .search-input:focus { outline: none; border-color: var(--accent); }
-  .filter-select {
-    background: var(--surface2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 8px 12px;
-    color: var(--text-dim);
-    font-family: 'DM Sans', sans-serif;
-    font-size: 13px;
-    cursor: pointer;
-  }
-  .filter-select:focus { outline: none; border-color: var(--accent); }
+.form-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.form-group { display:flex; flex-direction:column; gap:5px; }
+.form-group.full { grid-column:1/-1; }
+label { font-size:11px; font-weight:600; color:var(--text-dim); text-transform:uppercase; letter-spacing:.5px; }
+input, select, textarea { background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 12px; color:var(--text); font-family:'DM Sans',sans-serif; font-size:16px; -webkit-appearance:none; }
+input:focus, select:focus, textarea:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(79,255,176,.07); }
+textarea { resize:vertical; min-height:70px; }
+select option { background:var(--surface2); }
+input:disabled, select:disabled { opacity:.6; }
 
-  table {
-    width: 100%;
-    border-collapse: collapse;
-  }
-  th {
-    text-align: left;
-    padding: 10px 16px;
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.8px;
-    color: var(--text-dim);
-    font-weight: 600;
-    border-bottom: 1px solid var(--border);
-    background: var(--surface);
-  }
-  td {
-    padding: 13px 16px;
-    font-size: 13px;
-    border-bottom: 1px solid var(--border);
-    color: var(--text);
-    vertical-align: middle;
-  }
-  tr:last-child td { border-bottom: none; }
-  tr:hover td { background: var(--surface2); }
-  .mono { font-family: 'DM Mono', monospace; font-size: 12px; }
-  .text-dim { color: var(--text-dim); }
-  .empty-state {
-    text-align: center;
-    padding: 48px 20px;
-    color: var(--text-dim);
-  }
-  .empty-state .icon { font-size: 36px; margin-bottom: 12px; opacity: 0.4; }
-  .empty-state p { font-size: 13px; }
+.detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px; }
+.detail-field { background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 12px; }
+.detail-field label { display:block; font-size:9px; text-transform:uppercase; letter-spacing:1px; color:var(--text-dim); margin-bottom:3px; }
+.detail-field .val { font-size:13px; color:var(--text); font-weight:500; }
+.detail-field .val.link { color:var(--accent); cursor:pointer; text-decoration:underline; }
+.detail-field.full { grid-column:1/-1; }
 
-  /* MODAL */
-  .modal-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.7);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1000;
-    backdrop-filter: blur(4px);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.2s;
-  }
-  .modal-overlay.open { opacity: 1; pointer-events: all; }
-  .modal {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    width: 640px;
-    max-width: 95vw;
-    max-height: 90vh;
-    overflow-y: auto;
-    transform: translateY(12px);
-    transition: transform 0.2s;
-  }
-  .modal-overlay.open .modal { transform: translateY(0); }
-  .modal-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 20px 24px;
-    border-bottom: 1px solid var(--border);
-    position: sticky;
-    top: 0;
-    background: var(--surface);
-    z-index: 1;
-  }
-  .modal-title {
-    font-family: 'DM Serif Display', serif;
-    font-size: 20px;
-  }
-  .modal-close {
-    width: 32px; height: 32px;
-    border-radius: 8px;
-    background: var(--surface2);
-    border: 1px solid var(--border);
-    color: var(--text-dim);
-    cursor: pointer;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 18px;
-    transition: all 0.15s;
-  }
-  .modal-close:hover { color: var(--text); border-color: var(--text-faint); }
-  .modal-body { padding: 24px; }
-  .modal-footer {
-    padding: 16px 24px;
-    border-top: 1px solid var(--border);
-    display: flex;
-    gap: 10px;
-    justify-content: flex-end;
-  }
+.toast { position:fixed; bottom:calc(var(--bottom-nav-h) + 12px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%) translateY(8px); background:var(--surface3); border:1px solid var(--accent); color:var(--accent); padding:10px 16px; border-radius:20px; font-size:13px; font-weight:500; z-index:9999; opacity:0; transition:all .2s; white-space:nowrap; }
+.toast.show { transform:translateX(-50%) translateY(0); opacity:1; }
 
-  /* FORM */
-  .form-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-  }
-  .form-group {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .form-group.full { grid-column: 1 / -1; }
-  label {
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--text-dim);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-  }
-  input, select, textarea {
-    background: var(--surface2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 10px 12px;
-    color: var(--text);
-    font-family: 'DM Sans', sans-serif;
-    font-size: 13px;
-    transition: border-color 0.15s;
-  }
-  input:focus, select:focus, textarea:focus {
-    outline: none;
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(79,255,176,0.07);
-  }
-  textarea { resize: vertical; min-height: 80px; }
-  select option { background: var(--surface2); }
+.year-tabs { display:flex; gap:6px; flex-wrap:wrap; }
+.year-tab { padding:5px 12px; border-radius:20px; font-size:12px; font-weight:500; cursor:pointer; border:1px solid var(--border); background:transparent; color:var(--text-dim); }
+.year-tab.active { background:var(--accent); color:#0a0c11; border-color:var(--accent); }
+.section-title { font-size:11px; font-weight:600; color:var(--text-dim); text-transform:uppercase; letter-spacing:1px; margin-bottom:10px; }
 
-  /* DETAIL VIEW */
-  .detail-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-    margin-bottom: 20px;
-  }
-  .detail-field {
-    background: var(--surface2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 12px 14px;
-  }
-  .detail-field label {
-    display: block;
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: var(--text-dim);
-    margin-bottom: 4px;
-  }
-  .detail-field .val {
-    font-size: 14px;
-    color: var(--text);
-    font-weight: 500;
-  }
-  .detail-field.full { grid-column: 1 / -1; }
+#loginScreen { position:fixed; inset:0; background:var(--bg); display:flex; align-items:center; justify-content:center; z-index:9999; padding:20px; }
+#loginScreen.hidden { display:none; }
+.login-box { background:var(--surface); border:1px solid var(--border); border-radius:20px; padding:36px 28px; width:100%; max-width:340px; text-align:center; }
+.login-icon { font-size:40px; margin-bottom:14px; }
+.login-title { font-family:'DM Serif Display',serif; font-size:26px; margin-bottom:4px; }
+.login-sub { font-size:13px; color:var(--text-dim); margin-bottom:24px; }
+.login-input { width:100%; background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:14px 16px; color:var(--text); font-size:18px; text-align:center; letter-spacing:4px; margin-bottom:12px; }
+.login-input:focus { outline:none; border-color:var(--accent); }
+.login-input.error { border-color:var(--accent3); animation:shake .3s; }
+.login-btn { width:100%; padding:14px; background:var(--accent); color:#0a0c11; border:none; border-radius:var(--radius-sm); font-size:15px; font-weight:600; cursor:pointer; }
+.login-error { font-size:12px; color:var(--accent3); margin-top:10px; min-height:16px; }
+.login-hint { font-size:11px; color:var(--text-faint); margin-top:16px; line-height:1.5; }
+.pw-change-link { font-size:11px; color:var(--text-faint); cursor:pointer; text-decoration:underline; background:none; border:none; margin-top:8px; display:block; width:100%; text-align:center; }
+@keyframes shake { 0%,100%{transform:translateX(0);} 25%{transform:translateX(-6px);} 75%{transform:translateX(6px);} }
 
-  /* TOAST */
-  .toast {
-    position: fixed;
-    bottom: 28px;
-    right: 28px;
-    background: var(--surface3);
-    border: 1px solid var(--accent);
-    color: var(--accent);
-    padding: 12px 18px;
-    border-radius: var(--radius-sm);
-    font-size: 13px;
-    font-weight: 500;
-    z-index: 9999;
-    transform: translateY(12px);
-    opacity: 0;
-    transition: all 0.2s;
-  }
-  .toast.show { transform: translateY(0); opacity: 1; }
+.settings-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; margin-bottom:16px; }
+.settings-row { display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid var(--border); gap:12px; }
+.settings-row:last-child { border-bottom:none; }
+.settings-row-label { font-size:14px; font-weight:500; }
+.settings-row-sub { font-size:12px; color:var(--text-dim); margin-top:2px; }
 
-  /* YEAR SELECTOR */
-  .year-tabs {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 20px;
-  }
-  .year-tab {
-    padding: 6px 14px;
-    border-radius: 20px;
-    font-size: 12px;
-    font-weight: 500;
-    cursor: pointer;
-    border: 1px solid var(--border);
-    background: transparent;
-    color: var(--text-dim);
-    transition: all 0.15s;
-  }
-  .year-tab.active { background: var(--accent); color: #0a0c11; border-color: var(--accent); }
-
-  .section-title {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text-dim);
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    margin-bottom: 12px;
-  }
-
-  /* LOGIN SCREEN */
-  #loginScreen {
-    position: fixed;
-    inset: 0;
-    background: var(--bg);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 9999;
-    flex-direction: column;
-  }
-  #loginScreen.hidden { display: none; }
-  .login-box {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 20px;
-    padding: 40px 36px;
-    width: 340px;
-    max-width: 90vw;
-    text-align: center;
-  }
-  .login-icon {
-    font-size: 42px;
-    margin-bottom: 16px;
-  }
-  .login-title {
-    font-family: 'DM Serif Display', serif;
-    font-size: 26px;
-    color: var(--text);
-    margin-bottom: 6px;
-  }
-  .login-sub {
-    font-size: 13px;
-    color: var(--text-dim);
-    margin-bottom: 28px;
-  }
-  .login-input {
-    width: 100%;
-    background: var(--surface2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 12px 16px;
-    color: var(--text);
-    font-family: 'DM Sans', sans-serif;
-    font-size: 15px;
-    text-align: center;
-    letter-spacing: 3px;
-    margin-bottom: 14px;
-    transition: border-color 0.15s;
-  }
-  .login-input:focus { outline: none; border-color: var(--accent); }
-  .login-input.error { border-color: var(--accent3); animation: shake 0.3s; }
-  .login-btn {
-    width: 100%;
-    padding: 12px;
-    background: var(--accent);
-    color: #0a0c11;
-    border: none;
-    border-radius: var(--radius-sm);
-    font-family: 'DM Sans', sans-serif;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.15s;
-  }
-  .login-btn:hover { background: #6fffbe; }
-  .login-error {
-    font-size: 12px;
-    color: var(--accent3);
-    margin-top: 10px;
-    min-height: 18px;
-  }
-  .login-hint {
-    font-size: 11px;
-    color: var(--text-faint);
-    margin-top: 20px;
-  }
-  @keyframes shake {
-    0%,100% { transform: translateX(0); }
-    25% { transform: translateX(-6px); }
-    75% { transform: translateX(6px); }
-  }
-
-  /* PW CHANGE */
-  .pw-change-link {
-    font-size: 11px;
-    color: var(--text-faint);
-    cursor: pointer;
-    text-decoration: underline;
-    background: none;
-    border: none;
-    padding: 0;
-    margin-top: 8px;
-    display: block;
-    width: 100%;
-    text-align: center;
-  }
-  .pw-change-link:hover { color: var(--text-dim); }
+@media (max-width: 768px) {
+  .sidebar { display:none; }
+  .mobile-topbar { display:flex; }
+  .bottom-nav { display:flex; }
+  .fab { display:flex; }
+  .main { margin-left:0; max-width:100vw; padding:16px; padding-top:calc(56px + env(safe-area-inset-top) + 16px); padding-bottom:calc(var(--bottom-nav-h) + env(safe-area-inset-bottom) + 16px); }
+  .page-header { flex-direction:column; gap:10px; margin-bottom:16px; }
+  .page-title { font-size:22px; }
+  .kpi-grid { grid-template-columns:1fr 1fr; gap:10px; }
+  .kpi-value { font-size:18px; }
+  .chart-section { grid-template-columns:1fr; gap:10px; }
+  .desktop-table { display:none; }
+  .mobile-list { display:block; }
+  .table-toolbar { padding:10px 12px; gap:8px; }
+  .detail-grid { grid-template-columns:1fr 1fr; gap:8px; }
+  .form-grid { grid-template-columns:1fr; gap:12px; }
+  .form-group.full { grid-column:1; }
+  .toast { font-size:12px; }
+}
+@media (min-width: 769px) {
+  .mobile-topbar { display:none; }
+  .bottom-nav { display:none; }
+  .fab { display:none; }
+  .modal-overlay { align-items:center; }
+  .modal { border-radius:16px; max-height:88vh; }
+  .modal-handle { display:none; }
+  .toast { bottom:28px; left:auto; right:28px; transform:translateY(8px); }
+  .toast.show { transform:translateY(0); }
+}
 </style>
 </head>
 <body>
 
-<!-- LOGIN SCREEN -->
 <div id="loginScreen">
   <div class="login-box">
     <div class="login-icon">🔐</div>
     <div class="login-title">CodeWork</div>
     <div class="login-sub">Bitte Passwort eingeben</div>
-    <input
-      class="login-input"
-      type="password"
-      id="pwInput"
-      placeholder="••••••••"
-      onkeydown="if(event.key==='Enter')checkLogin()"
-      autocomplete="current-password"
-    >
+    <input class="login-input" type="password" id="pwInput" placeholder="••••••••" onkeydown="if(event.key==='Enter')checkLogin()" autocomplete="current-password">
     <button class="login-btn" onclick="checkLogin()">Anmelden</button>
     <div class="login-error" id="loginError"></div>
-    <div class="login-hint">Erstmaliger Zugriff? Standardpasswort: <strong style="color:var(--accent);letter-spacing:1px">codework</strong></div>
+    <div class="login-hint">Erstmalig? Standardpasswort: <strong style="color:var(--accent)">codework</strong></div>
     <button class="pw-change-link" onclick="showChangePw()">Passwort ändern</button>
   </div>
 </div>
 
-<!-- SIDEBAR -->
-<aside class="sidebar">
-  <div class="logo">
-    <div class="logo-title">CodeWork</div>
-    <div class="logo-sub">Auftragsverwaltung</div>
+<div class="mobile-topbar">
+  <div class="mobile-logo">CodeWork</div>
+  <div class="icon-btn-group">
+    <button class="icon-btn" onclick="openErfassungAuswahl()" title="Erfassung">⏱</button>
+    <button class="icon-btn" onclick="openRechnungAuswahl()" title="Rechnung erstellen">🧾</button>
   </div>
+</div>
 
+<aside class="sidebar">
+  <div class="logo"><div class="logo-title">CodeWork</div><div class="logo-sub">Auftragsverwaltung</div></div>
   <div class="nav-section">Übersicht</div>
-  <button class="nav-item active" onclick="showPage('dashboard', this)">
-    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
-    Dashboard
-  </button>
-
+  <button class="nav-item active" onclick="showPage('dashboard', this)">📊 Dashboard</button>
   <div class="nav-section">Verwaltung</div>
-  <button class="nav-item" onclick="showPage('auftraege', this)">
-    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-    Aufträge
-  </button>
-  <button class="nav-item" onclick="showPage('kunden', this)">
-    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-    Kunden
-  </button>
-
+  <button class="nav-item" onclick="showPage('auftraege', this)">📋 Aufträge</button>
+  <button class="nav-item" onclick="showPage('kunden', this)">👤 Kunden</button>
+  <div class="nav-section">Aktionen</div>
+  <button class="nav-item accent-item" onclick="openRechnungAuswahl()">🧾 Rechnung erstellen</button>
+  <button class="nav-item accent-item" onclick="openErfassungAuswahl()">⏱ Erfassung</button>
   <div class="nav-section" style="margin-top:8px">Datensicherung</div>
-  <button class="nav-item" onclick="exportData()">
-    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-    Backup exportieren
-  </button>
-  <button class="nav-item" onclick="document.getElementById('importFile').click()">
-    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-    Backup importieren
-  </button>
+  <button class="nav-item" onclick="exportData()">⬇ Backup exportieren</button>
+  <button class="nav-item" onclick="document.getElementById('importFile').click()">⬆ Backup importieren</button>
   <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
-
   <div class="sidebar-bottom">
-    Daten lokal gespeichert.<br>Regelmäßig Backup exportieren!
+    Daten lokal gespeichert.<br>Regelmäßig Backup erstellen!
+    <button onclick="logout()" style="margin-top:10px;background:none;border:1px solid var(--border);color:var(--text-faint);border-radius:6px;padding:6px 10px;font-size:11px;cursor:pointer;width:100%;">🔒 Abmelden</button>
   </div>
 </aside>
 
-<!-- MAIN -->
+<nav class="bottom-nav">
+  <button class="bottom-nav-item active" onclick="showPage('dashboard', this)" id="bnav-dashboard">📊<span>Dashboard</span></button>
+  <button class="bottom-nav-item" onclick="showPage('auftraege', this)" id="bnav-auftraege">📋<span>Aufträge</span></button>
+  <button class="bottom-nav-item" onclick="showPage('kunden', this)" id="bnav-kunden">👤<span>Kunden</span></button>
+  <button class="bottom-nav-item" onclick="showPage('einstellungen', this)" id="bnav-einstellungen">⚙️<span>Einst.</span></button>
+</nav>
+
+<button class="fab" onclick="fabAction()" id="fabBtn" style="display:none">+</button>
+
 <main class="main">
 
-  <!-- DASHBOARD -->
   <div id="page-dashboard" class="page active">
     <div class="page-header">
-      <div>
-        <div class="page-title">Dashboard</div>
-        <div class="page-sub">Finanzielle Übersicht deines Nebengewerbes</div>
-      </div>
-      <div style="display:flex;gap:8px;align-items:center;">
-        <div id="yearTabs" class="year-tabs"></div>
-      </div>
+      <div><div class="page-title">Dashboard</div><div class="page-sub">Finanzielle Übersicht</div></div>
+      <div id="yearTabs" class="year-tabs"></div>
     </div>
-
     <div class="kpi-grid" id="kpiGrid"></div>
-
     <div class="chart-section">
-      <div class="chart-card">
-        <div class="chart-title">Monatsumsatz (€)</div>
-        <div class="bar-chart" id="barChartUmsatz"></div>
-      </div>
-      <div class="chart-card">
-        <div class="chart-title">Aufträge pro Monat</div>
-        <div class="bar-chart" id="barChartAuftraege"></div>
-      </div>
+      <div class="chart-card"><div class="chart-title">Monatsumsatz (€)</div><div class="bar-chart" id="barChartUmsatz"></div></div>
+      <div class="chart-card"><div class="chart-title">Aufträge / Monat</div><div class="bar-chart" id="barChartAuftraege"></div></div>
     </div>
-
     <div class="section-title">Letzte Aufträge</div>
     <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Auftrag</th>
-            <th>Kunde</th>
-            <th>Status</th>
-            <th>Betrag</th>
-            <th>Datum</th>
-          </tr>
-        </thead>
-        <tbody id="recentTable"></tbody>
-      </table>
+      <table class="desktop-table"><thead><tr><th>Auftrag</th><th>Kunde</th><th>Status</th><th>Betrag</th><th>Datum</th></tr></thead><tbody id="recentTableDesktop"></tbody></table>
+      <div class="mobile-list" id="recentTableMobile"></div>
     </div>
   </div>
 
-  <!-- AUFTRÄGE -->
   <div id="page-auftraege" class="page">
     <div class="page-header">
-      <div>
-        <div class="page-title">Aufträge & Anfragen</div>
-        <div class="page-sub">Alle Aufträge, Anfragen und Rechnungen</div>
-      </div>
-      <button class="btn btn-primary" onclick="openModal('new')">
-        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-        Neuer Auftrag
-      </button>
+      <div><div class="page-title">Aufträge</div><div class="page-sub">Alle Aufträge & Anfragen</div></div>
+      <button class="btn btn-primary" onclick="openAuftragForm(null)">+ Neuer Auftrag</button>
     </div>
-
     <div class="table-wrap">
       <div class="table-toolbar">
-        <input class="search-input" type="text" placeholder="Suchen nach Kunde, Auftrag…" id="searchInput" oninput="renderTable()">
-        <select class="filter-select" id="filterStatus" onchange="renderTable()">
-          <option value="">Alle Status</option>
-          <option value="Anfrage">Anfrage</option>
-          <option value="Aktiv">Aktiv</option>
-          <option value="Abgeschlossen">Abgeschlossen</option>
-          <option value="Storniert">Storniert</option>
+        <input class="search-input" type="text" placeholder="Suchen…" id="searchInput" oninput="renderAuftraegeListe()">
+        <select class="filter-select" id="filterStatus" onchange="renderAuftraegeListe()">
+          <option value="">Alle</option><option value="Anfrage">Anfrage</option><option value="Aktiv">Aktiv</option><option value="Abgeschlossen">Abgeschlossen</option><option value="Storniert">Storniert</option>
         </select>
-        <select class="filter-select" id="filterYear" onchange="renderTable()">
-          <option value="">Alle Jahre</option>
-        </select>
-        <span style="margin-left:auto;font-size:12px;color:var(--text-dim)" id="tableCount"></span>
+        <select class="filter-select" id="filterYear" onchange="renderAuftraegeListe()"><option value="">Jahr</option></select>
       </div>
-      <table>
-        <thead>
-          <tr>
-            <th>Nr.</th>
-            <th>Rech.-Nr.</th>
-            <th>Kunde</th>
-            <th>Anfrage</th>
-            <th>Zeit (h)</th>
-            <th>Betrag (€)</th>
-            <th>Status</th>
-            <th>Datum</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody id="mainTable"></tbody>
-      </table>
+      <table class="desktop-table"><thead><tr><th>Nr.</th><th>Kunde</th><th>Fahrzeug</th><th>Zeit</th><th>Betrag</th><th>Status</th><th>Datum</th><th></th></tr></thead><tbody id="mainTableDesktop"></tbody></table>
+      <div class="mobile-list" id="mainTableMobile"></div>
     </div>
   </div>
 
-  <!-- KUNDEN -->
   <div id="page-kunden" class="page">
     <div class="page-header">
-      <div>
-        <div class="page-title">Kundenliste</div>
-        <div class="page-sub">Übersicht aller Kunden und ihre Umsätze</div>
-      </div>
+      <div><div class="page-title">Kunden</div><div class="page-sub">Alle Kunden & Fahrzeuge</div></div>
+      <button class="btn btn-primary" onclick="openKundeForm(null)">+ Neuer Kunde</button>
     </div>
     <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Kunde</th>
-            <th>Aufträge</th>
-            <th>Gesamtumsatz (€)</th>
-            <th>Letzter Auftrag</th>
-          </tr>
-        </thead>
-        <tbody id="kundenTable"></tbody>
-      </table>
+      <table class="desktop-table"><thead><tr><th>Nr.</th><th>Kunde</th><th>Fahrzeuge</th><th>Aufträge</th><th>Umsatz</th></tr></thead><tbody id="kundenTableDesktop"></tbody></table>
+      <div class="mobile-list" id="kundenTableMobile"></div>
+    </div>
+  </div>
+
+  <div id="page-einstellungen" class="page">
+    <div class="page-header"><div><div class="page-title">Einstellungen</div><div class="page-sub">Aktionen, Backup & Konto</div></div></div>
+    <div class="settings-card">
+      <div class="settings-row"><div><div class="settings-row-label">🧾 Rechnung erstellen</div><div class="settings-row-sub">Neue Rechnung als PDF</div></div><button class="btn btn-ghost btn-sm" onclick="openRechnungAuswahl()">Öffnen</button></div>
+      <div class="settings-row"><div><div class="settings-row-label">⏱ Erfassung</div><div class="settings-row-sub">Arbeitszeit erfassen</div></div><button class="btn btn-ghost btn-sm" onclick="openErfassungAuswahl()">Öffnen</button></div>
+    </div>
+    <div class="settings-card">
+      <div class="settings-row"><div><div class="settings-row-label">Backup exportieren</div><div class="settings-row-sub">Alle Daten als JSON</div></div><button class="btn btn-ghost btn-sm" onclick="exportData()">Export</button></div>
+      <div class="settings-row"><div><div class="settings-row-label">Backup importieren</div><div class="settings-row-sub">Daten aus JSON laden</div></div><button class="btn btn-ghost btn-sm" onclick="document.getElementById('importFile').click()">Import</button></div>
+      <div class="settings-row"><div><div class="settings-row-label">Passwort ändern</div><div class="settings-row-sub">Login-Passwort anpassen</div></div><button class="btn btn-ghost btn-sm" onclick="showChangePw()">Ändern</button></div>
+      <div class="settings-row"><div><div class="settings-row-label">Abmelden</div><div class="settings-row-sub">Session beenden</div></div><button class="btn btn-danger btn-sm" onclick="logout()">Logout</button></div>
     </div>
   </div>
 
 </main>
 
-<!-- MODAL: NEU / BEARBEITEN -->
-<div class="modal-overlay" id="modalOverlay" onclick="closeModalOutside(event)">
+<div class="modal-overlay" id="genModal" onclick="closeGenModalOutside(event)">
   <div class="modal">
-    <div class="modal-header">
-      <div class="modal-title" id="modalTitle">Neuer Auftrag</div>
-      <button class="modal-close" onclick="closeModal()">×</button>
-    </div>
-    <div class="modal-body">
-      <div class="form-grid">
-        <div class="form-group">
-          <label>Auftragsnummer *</label>
-          <input type="text" id="fAuftragNr" placeholder="z.B. A-2024-001">
-        </div>
-        <div class="form-group">
-          <label>Rechnungsnummer</label>
-          <input type="text" id="fRechNr" placeholder="z.B. R-2024-001">
-        </div>
-        <div class="form-group">
-          <label>Kundenname *</label>
-          <input type="text" id="fKunde" placeholder="Vor- und Nachname / Firma">
-        </div>
-        <div class="form-group">
-          <label>Status</label>
-          <select id="fStatus">
-            <option value="Anfrage">Anfrage</option>
-            <option value="Aktiv">Aktiv</option>
-            <option value="Abgeschlossen">Abgeschlossen</option>
-            <option value="Storniert">Storniert</option>
-          </select>
-        </div>
-        <div class="form-group full">
-          <label>Anfrage / Beschreibung</label>
-          <textarea id="fAnfrage" placeholder="Was wurde angefragt?"></textarea>
-        </div>
-        <div class="form-group full">
-          <label>Erbrachte Arbeiten</label>
-          <textarea id="fArbeiten" placeholder="Was wurde umgesetzt, geliefert?"></textarea>
-        </div>
-        <div class="form-group">
-          <label>Benötigte Zeit (Stunden)</label>
-          <input type="number" id="fZeit" placeholder="0" min="0" step="0.5">
-        </div>
-        <div class="form-group">
-          <label>Rechnungsbetrag (€)</label>
-          <input type="number" id="fBetrag" placeholder="0.00" min="0" step="0.01">
-        </div>
-        <div class="form-group">
-          <label>Ausgaben / Kosten (€)</label>
-          <input type="number" id="fAusgaben" placeholder="0.00" min="0" step="0.01">
-        </div>
-        <div class="form-group">
-          <label>Datum</label>
-          <input type="date" id="fDatum">
-        </div>
-        <div class="form-group full">
-          <label>Notizen</label>
-          <textarea id="fNotizen" placeholder="Interne Notizen, Besonderheiten…" style="min-height:60px"></textarea>
-        </div>
-      </div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn btn-ghost" onclick="closeModal()">Abbrechen</button>
-      <button class="btn btn-primary" onclick="saveAuftrag()">Speichern</button>
-    </div>
+    <div class="modal-handle"></div>
+    <div class="modal-header"><div class="modal-title" id="genTitle">Titel</div><button class="modal-close" onclick="closeGenModal()">×</button></div>
+    <div class="modal-body" id="genBody"></div>
+    <div class="modal-footer" id="genFooter"></div>
   </div>
 </div>
 
-<!-- MODAL: DETAIL -->
-<div class="modal-overlay" id="detailOverlay" onclick="closeDetailOutside(event)">
-  <div class="modal">
-    <div class="modal-header">
-      <div class="modal-title" id="detailTitle">Auftragsdetail</div>
-      <button class="modal-close" onclick="closeDetail()">×</button>
-    </div>
-    <div class="modal-body" id="detailBody"></div>
-    <div class="modal-footer">
-      <button class="btn btn-danger btn-sm" id="detailDeleteBtn">Löschen</button>
-      <button class="btn btn-ghost" onclick="closeDetail()">Schließen</button>
-      <button class="btn btn-primary btn-sm" id="detailEditBtn">Bearbeiten</button>
-    </div>
-  </div>
-</div>
-
-<!-- TOAST -->
 <div class="toast" id="toast"></div>
 
 <script>
-// ─── DATA LAYER ───────────────────────────────────────────
-const STORAGE_KEY = 'codework_auftraege';
-let auftraege = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-let editingId = null;
+// ═══════════════════════════════════════════════════════
+// DATA STORE
+// ═══════════════════════════════════════════════════════
+const LS_KUNDEN = 'codework_kunden_v2';
+const LS_FAHRZEUGE = 'codework_fahrzeuge_v2';
+const LS_AUFTRAEGE = 'codework_auftraege_v2';
+const LS_RECHNUNGEN = 'codework_rechnungen_v2';
+const PW_KEY = 'codework_pw';
+const SESSION_KEY = 'codework_session';
+const DEFAULT_PW = 'codework';
+
+let kunden = JSON.parse(localStorage.getItem(LS_KUNDEN) || '[]');
+let fahrzeuge = JSON.parse(localStorage.getItem(LS_FAHRZEUGE) || '[]');
+let auftraege = JSON.parse(localStorage.getItem(LS_AUFTRAEGE) || '[]');
+let rechnungen = JSON.parse(localStorage.getItem(LS_RECHNUNGEN) || '[]');
+
+// Migration guard: alte Version ohne kundeId aussortieren, damit die App nicht crasht
+auftraege = auftraege.filter(a => a.hasOwnProperty('kundeId'));
+auftraege.forEach(a => { if (!Array.isArray(a.erfassungen)) a.erfassungen = []; });
+
 let selectedYear = new Date().getFullYear();
+let currentPage = 'dashboard';
+let rq = { kundeId:null, fahrzeugId:null, auftragId:null, satz:'' };
+let auftragFormReturnTo = null; // {type:'fahrzeug'|'kunde', id}
 
-function save() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(auftraege));
-}
+function saveKundenLS(){ localStorage.setItem(LS_KUNDEN, JSON.stringify(kunden)); }
+function saveFahrzeugeLS(){ localStorage.setItem(LS_FAHRZEUGE, JSON.stringify(fahrzeuge)); }
+function saveAuftraegeLS(){ localStorage.setItem(LS_AUFTRAEGE, JSON.stringify(auftraege)); }
+function saveRechnungenLS(){ localStorage.setItem(LS_RECHNUNGEN, JSON.stringify(rechnungen)); }
 
-function genId() {
-  return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-}
+// ═══════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════
+function genId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+function val(id){ const el = document.getElementById(id); return el ? el.value.trim() : ''; }
+function esc(s){ return (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function fmt(n){ return Number(n||0).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function formatDate(d){ if(!d) return '–'; const p=d.split('-'); return p.length<3?d:`${p[2]}.${p[1]}.${p[0]}`; }
+function getStoredPw(){ return localStorage.getItem(PW_KEY) || DEFAULT_PW; }
+function getKunde(id){ return kunden.find(k=>k.id===id); }
+function getFahrzeug(id){ return fahrzeuge.find(f=>f.id===id); }
+function getAuftrag(id){ return auftraege.find(a=>a.id===id); }
+function kundeName(k){ if(!k) return '–'; return k.firma ? k.firma : `${k.vorname||''} ${k.nachname||''}`.trim() || '–'; }
+function kundeNameFull(k){ if(!k) return '–'; if(k.firma && (k.vorname||k.nachname)) return `${k.firma} (${k.vorname||''} ${k.nachname||''}`.trim()+')'; return kundeName(k); }
+function fahrzeugLabel(f){ if(!f) return '–'; return `${f.kennzeichen||'–'} · ${f.hersteller||''} ${f.modell||''}`.trim(); }
 
-// ─── NAVIGATION ───────────────────────────────────────────
-function showPage(name, btn) {
-  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-  document.getElementById('page-' + name).classList.add('active');
-  if (btn) btn.classList.add('active');
-  if (name === 'dashboard') renderDashboard();
-  if (name === 'auftraege') renderTable();
-  if (name === 'kunden') renderKunden();
-}
-
-// ─── MODAL ────────────────────────────────────────────────
-function openModal(mode, id) {
-  editingId = null;
-  document.getElementById('fAuftragNr').value = '';
-  document.getElementById('fRechNr').value = '';
-  document.getElementById('fKunde').value = '';
-  document.getElementById('fStatus').value = 'Anfrage';
-  document.getElementById('fAnfrage').value = '';
-  document.getElementById('fArbeiten').value = '';
-  document.getElementById('fZeit').value = '';
-  document.getElementById('fBetrag').value = '';
-  document.getElementById('fAusgaben').value = '';
-  document.getElementById('fDatum').value = new Date().toISOString().slice(0, 10);
-  document.getElementById('fNotizen').value = '';
-  document.getElementById('modalTitle').textContent = 'Neuer Auftrag';
-
-  if (mode === 'edit' && id) {
-    const a = auftraege.find(x => x.id === id);
-    if (!a) return;
-    editingId = id;
-    document.getElementById('modalTitle').textContent = 'Auftrag bearbeiten';
-    document.getElementById('fAuftragNr').value = a.auftragNr || '';
-    document.getElementById('fRechNr').value = a.rechNr || '';
-    document.getElementById('fKunde').value = a.kunde || '';
-    document.getElementById('fStatus').value = a.status || 'Anfrage';
-    document.getElementById('fAnfrage').value = a.anfrage || '';
-    document.getElementById('fArbeiten').value = a.arbeiten || '';
-    document.getElementById('fZeit').value = a.zeit || '';
-    document.getElementById('fBetrag').value = a.betrag || '';
-    document.getElementById('fAusgaben').value = a.ausgaben || '';
-    document.getElementById('fDatum').value = a.datum || '';
-    document.getElementById('fNotizen').value = a.notizen || '';
-  }
-
-  document.getElementById('modalOverlay').classList.add('open');
-}
-
-function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
-function closeModalOutside(e) { if (e.target === document.getElementById('modalOverlay')) closeModal(); }
-
-function saveAuftrag() {
-  const auftragNr = document.getElementById('fAuftragNr').value.trim();
-  const kunde = document.getElementById('fKunde').value.trim();
-  if (!auftragNr || !kunde) { showToast('Auftragsnummer und Kunde sind Pflichtfelder.', true); return; }
-
-  const data = {
-    id: editingId || genId(),
-    auftragNr,
-    rechNr: document.getElementById('fRechNr').value.trim(),
-    kunde,
-    status: document.getElementById('fStatus').value,
-    anfrage: document.getElementById('fAnfrage').value.trim(),
-    arbeiten: document.getElementById('fArbeiten').value.trim(),
-    zeit: parseFloat(document.getElementById('fZeit').value) || 0,
-    betrag: parseFloat(document.getElementById('fBetrag').value) || 0,
-    ausgaben: parseFloat(document.getElementById('fAusgaben').value) || 0,
-    datum: document.getElementById('fDatum').value,
-    notizen: document.getElementById('fNotizen').value.trim(),
-    createdAt: editingId ? (auftraege.find(x => x.id === editingId)?.createdAt || Date.now()) : Date.now()
-  };
-
-  if (editingId) {
-    const idx = auftraege.findIndex(x => x.id === editingId);
-    auftraege[idx] = data;
-    showToast('Auftrag aktualisiert ✓');
-  } else {
-    auftraege.unshift(data);
-    showToast('Auftrag gespeichert ✓');
-  }
-
-  save();
-  closeModal();
-  closeDetail();
-  renderTable();
-  renderDashboard();
-}
-
-// ─── DETAIL ───────────────────────────────────────────────
-function openDetail(id) {
-  const a = auftraege.find(x => x.id === id);
-  if (!a) return;
-  document.getElementById('detailTitle').textContent = a.auftragNr + ' – ' + a.kunde;
-  document.getElementById('detailBody').innerHTML = `
-    <div class="detail-grid">
-      <div class="detail-field"><label>Auftragsnummer</label><div class="val mono">${a.auftragNr || '–'}</div></div>
-      <div class="detail-field"><label>Rechnungsnummer</label><div class="val mono">${a.rechNr || '–'}</div></div>
-      <div class="detail-field"><label>Kunde</label><div class="val">${a.kunde || '–'}</div></div>
-      <div class="detail-field"><label>Status</label><div class="val">${statusBadge(a.status)}</div></div>
-      <div class="detail-field"><label>Datum</label><div class="val">${formatDate(a.datum)}</div></div>
-      <div class="detail-field"><label>Zeit (h)</label><div class="val mono">${a.zeit ? a.zeit + ' h' : '–'}</div></div>
-      <div class="detail-field"><label>Rechnungsbetrag</label><div class="val mono" style="color:var(--accent)">${a.betrag ? '€ ' + fmt(a.betrag) : '–'}</div></div>
-      <div class="detail-field"><label>Ausgaben</label><div class="val mono" style="color:var(--accent3)">${a.ausgaben ? '€ ' + fmt(a.ausgaben) : '–'}</div></div>
-      <div class="detail-field full"><label>Anfrage</label><div class="val" style="white-space:pre-wrap;font-size:13px">${a.anfrage || '–'}</div></div>
-      <div class="detail-field full"><label>Erbrachte Arbeiten</label><div class="val" style="white-space:pre-wrap;font-size:13px">${a.arbeiten || '–'}</div></div>
-      ${a.notizen ? `<div class="detail-field full"><label>Notizen</label><div class="val" style="white-space:pre-wrap;font-size:13px;color:var(--text-dim)">${a.notizen}</div></div>` : ''}
-    </div>
-  `;
-  document.getElementById('detailEditBtn').onclick = () => { closeDetail(); openModal('edit', id); };
-  document.getElementById('detailDeleteBtn').onclick = () => deleteAuftrag(id);
-  document.getElementById('detailOverlay').classList.add('open');
-}
-
-function closeDetail() { document.getElementById('detailOverlay').classList.remove('open'); }
-function closeDetailOutside(e) { if (e.target === document.getElementById('detailOverlay')) closeDetail(); }
-
-function deleteAuftrag(id) {
-  if (!confirm('Auftrag wirklich löschen?')) return;
-  auftraege = auftraege.filter(x => x.id !== id);
-  save();
-  closeDetail();
-  renderTable();
-  renderDashboard();
-  showToast('Auftrag gelöscht.');
-}
-
-// ─── TABLE ────────────────────────────────────────────────
-function renderTable() {
-  const search = (document.getElementById('searchInput')?.value || '').toLowerCase();
-  const filterStatus = document.getElementById('filterStatus')?.value || '';
-  const filterYear = document.getElementById('filterYear')?.value || '';
-
-  // Populate year filter
-  const years = [...new Set(auftraege.map(a => a.datum?.slice(0,4)).filter(Boolean))].sort().reverse();
-  const sel = document.getElementById('filterYear');
-  if (sel) {
-    const cur = sel.value;
-    sel.innerHTML = '<option value="">Alle Jahre</option>' + years.map(y => `<option value="${y}" ${y===cur?'selected':''}>${y}</option>`).join('');
-  }
-
-  const filtered = auftraege.filter(a => {
-    const matchSearch = !search || [a.auftragNr, a.rechNr, a.kunde, a.anfrage].some(v => (v||'').toLowerCase().includes(search));
-    const matchStatus = !filterStatus || a.status === filterStatus;
-    const matchYear = !filterYear || (a.datum||'').startsWith(filterYear);
-    return matchSearch && matchStatus && matchYear;
+function nextNr(prefix, list, field){
+  let max = 0;
+  list.forEach(x=>{
+    const m = (x[field]||'').match(new RegExp(prefix+'-(\\d+)'));
+    if (m) max = Math.max(max, parseInt(m[1],10));
   });
-
-  document.getElementById('tableCount').textContent = filtered.length + ' Einträge';
-
-  const tbody = document.getElementById('mainTable');
-  if (filtered.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state"><div class="icon">📋</div><p>Keine Aufträge gefunden.</p></div></td></tr>`;
-    return;
-  }
-
-  tbody.innerHTML = filtered.map(a => `
-    <tr style="cursor:pointer" onclick="openDetail('${a.id}')">
-      <td class="mono">${a.auftragNr || '–'}</td>
-      <td class="mono text-dim">${a.rechNr || '–'}</td>
-      <td><strong>${a.kunde || '–'}</strong></td>
-      <td class="text-dim" style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${a.anfrage || '–'}</td>
-      <td class="mono">${a.zeit ? a.zeit + 'h' : '–'}</td>
-      <td class="mono" style="color:var(--accent)">${a.betrag ? '€ ' + fmt(a.betrag) : '–'}</td>
-      <td>${statusBadge(a.status)}</td>
-      <td class="text-dim">${formatDate(a.datum)}</td>
-      <td onclick="event.stopPropagation()">
-        <button class="btn btn-ghost btn-sm" onclick="openModal('edit','${a.id}')">✎</button>
-      </td>
-    </tr>
-  `).join('');
+  return prefix + '-' + String(max+1).padStart(4,'0');
 }
 
-// ─── KUNDEN ───────────────────────────────────────────────
-function renderKunden() {
-  const map = {};
-  auftraege.forEach(a => {
-    if (!a.kunde) return;
-    if (!map[a.kunde]) map[a.kunde] = { count: 0, umsatz: 0, lastDate: '' };
-    map[a.kunde].count++;
-    map[a.kunde].umsatz += a.betrag || 0;
-    if (a.datum > map[a.kunde].lastDate) map[a.kunde].lastDate = a.datum;
-  });
-
-  const rows = Object.entries(map).sort((a, b) => b[1].umsatz - a[1].umsatz);
-  const tbody = document.getElementById('kundenTable');
-
-  if (rows.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="4"><div class="empty-state"><div class="icon">👤</div><p>Noch keine Kunden erfasst.</p></div></td></tr>`;
-    return;
-  }
-
-  tbody.innerHTML = rows.map(([name, d]) => `
-    <tr>
-      <td><strong>${name}</strong></td>
-      <td class="mono">${d.count}</td>
-      <td class="mono" style="color:var(--accent)">€ ${fmt(d.umsatz)}</td>
-      <td class="text-dim">${formatDate(d.lastDate)}</td>
-    </tr>
-  `).join('');
+function statusBadge(s){
+  const map = {'Anfrage':'anfrage','Aktiv':'aktiv','Abgeschlossen':'abgeschlossen','Storniert':'storniert'};
+  return `<span class="status status-${map[s]||'anfrage'}"><span class="status-dot"></span>${s||'–'}</span>`;
 }
-
-// ─── DASHBOARD ────────────────────────────────────────────
-function renderDashboard() {
-  // Year tabs
-  const years = [...new Set(auftraege.map(a => a.datum?.slice(0,4)).filter(Boolean))].sort().reverse();
-  if (!years.includes(String(selectedYear)) && years.length > 0) selectedYear = parseInt(years[0]);
-
-  const tabsEl = document.getElementById('yearTabs');
-  const allYears = years.length > 0 ? years : [new Date().getFullYear()];
-  tabsEl.innerHTML = allYears.map(y => `
-    <button class="year-tab ${y==selectedYear?'active':''}" onclick="selectedYear=${y};renderDashboard()">${y}</button>
-  `).join('');
-
-  const yearData = auftraege.filter(a => (a.datum||'').startsWith(String(selectedYear)));
-  const allData = auftraege;
-
-  const einnahmen = yearData.reduce((s, a) => s + (a.status !== 'Storniert' ? (a.betrag || 0) : 0), 0);
-  const ausgaben = yearData.reduce((s, a) => s + (a.status !== 'Storniert' ? (a.ausgaben || 0) : 0), 0);
-  const gewinn = einnahmen - ausgaben;
-  const anzahlAuftraege = yearData.filter(a => a.status !== 'Anfrage').length;
-  const anzahlAnfragen = yearData.filter(a => a.status === 'Anfrage').length;
-  const abgeschlossen = yearData.filter(a => a.status === 'Abgeschlossen').length;
-  const gesamtStunden = yearData.reduce((s, a) => s + (a.zeit || 0), 0);
-
-  document.getElementById('kpiGrid').innerHTML = `
-    <div class="kpi-card" style="--card-accent:var(--accent)">
-      <div class="kpi-label">Jahresumsatz</div>
-      <div class="kpi-value">€ ${fmt(einnahmen)}</div>
-      <div class="kpi-sub">${selectedYear}</div>
-      <div class="kpi-icon">💰</div>
-    </div>
-    <div class="kpi-card" style="--card-accent:var(--accent)">
-      <div class="kpi-label">Einnahmen</div>
-      <div class="kpi-value">€ ${fmt(einnahmen)}</div>
-      <div class="kpi-sub">Netto</div>
-      <div class="kpi-icon">📈</div>
-    </div>
-    <div class="kpi-card" style="--card-accent:var(--accent3)">
-      <div class="kpi-label">Ausgaben</div>
-      <div class="kpi-value">€ ${fmt(ausgaben)}</div>
-      <div class="kpi-sub">Kosten</div>
-      <div class="kpi-icon">📉</div>
-    </div>
-    <div class="kpi-card" style="--card-accent:${gewinn>=0?'var(--accent)':'var(--accent3)'}">
-      <div class="kpi-label">Gewinn</div>
-      <div class="kpi-value" style="color:${gewinn>=0?'var(--accent)':'var(--accent3)'}">€ ${fmt(gewinn)}</div>
-      <div class="kpi-sub">Einnahmen – Ausgaben</div>
-      <div class="kpi-icon">✨</div>
-    </div>
-    <div class="kpi-card" style="--card-accent:var(--accent2)">
-      <div class="kpi-label">Aufträge</div>
-      <div class="kpi-value">${anzahlAuftraege}</div>
-      <div class="kpi-sub">${abgeschlossen} abgeschlossen</div>
-      <div class="kpi-icon">📋</div>
-    </div>
-    <div class="kpi-card" style="--card-accent:var(--accent2)">
-      <div class="kpi-label">Anfragen</div>
-      <div class="kpi-value">${anzahlAnfragen}</div>
-      <div class="kpi-sub">Offen</div>
-      <div class="kpi-icon">📨</div>
-    </div>
-    <div class="kpi-card" style="--card-accent:var(--gold)">
-      <div class="kpi-label">Gesamtstunden</div>
-      <div class="kpi-value">${gesamtStunden.toFixed(1)}</div>
-      <div class="kpi-sub">h geleistet</div>
-      <div class="kpi-icon">⏱</div>
-    </div>
-  `;
-
-  // Monthly charts
-  const months = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
-  const monthly = Array.from({length:12}, (_,i) => {
-    const m = String(i+1).padStart(2,'0');
-    const items = yearData.filter(a => (a.datum||'').startsWith(`${selectedYear}-${m}`));
-    return {
-      umsatz: items.reduce((s,a) => s+(a.status!=='Storniert'?a.betrag||0:0),0),
-      count: items.filter(a=>a.status!=='Anfrage').length
-    };
-  });
-
-  const maxUmsatz = Math.max(...monthly.map(m => m.umsatz), 1);
-  const maxCount = Math.max(...monthly.map(m => m.count), 1);
-
-  document.getElementById('barChartUmsatz').innerHTML = monthly.map((m, i) => `
-    <div class="bar-wrap">
-      <div class="bar-spacer"><div class="bar" style="height:${(m.umsatz/maxUmsatz*100)}%;background:var(--accent)" title="${months[i]}: € ${fmt(m.umsatz)}"></div></div>
-      <div class="bar-label">${months[i]}</div>
-    </div>
-  `).join('');
-
-  document.getElementById('barChartAuftraege').innerHTML = monthly.map((m, i) => `
-    <div class="bar-wrap">
-      <div class="bar-spacer"><div class="bar" style="height:${(m.count/maxCount*100)}%;background:var(--accent2)" title="${months[i]}: ${m.count} Aufträge"></div></div>
-      <div class="bar-label">${months[i]}</div>
-    </div>
-  `).join('');
-
-  // Recent table
-  const recent = [...auftraege].sort((a,b) => (b.datum||'').localeCompare(a.datum||'')).slice(0,8);
-  const rtbody = document.getElementById('recentTable');
-  if (recent.length === 0) {
-    rtbody.innerHTML = `<tr><td colspan="5"><div class="empty-state"><div class="icon">📋</div><p>Noch keine Aufträge. <button class="btn btn-primary btn-sm" style="margin-left:8px" onclick="showPage('auftraege',document.querySelectorAll('.nav-item')[1]);openModal('new')">Ersten Auftrag anlegen</button></p></div></td></tr>`;
-  } else {
-    rtbody.innerHTML = recent.map(a => `
-      <tr style="cursor:pointer" onclick="openDetail('${a.id}')">
-        <td class="mono">${a.auftragNr||'–'}</td>
-        <td>${a.kunde||'–'}</td>
-        <td>${statusBadge(a.status)}</td>
-        <td class="mono" style="color:var(--accent)">${a.betrag?'€ '+fmt(a.betrag):'–'}</td>
-        <td class="text-dim">${formatDate(a.datum)}</td>
-      </tr>
-    `).join('');
-  }
-}
-
-// ─── HELPERS ──────────────────────────────────────────────
-function fmt(n) {
-  return Number(n).toLocaleString('de-DE', {minimumFractionDigits:2, maximumFractionDigits:2});
-}
-
-function formatDate(d) {
-  if (!d) return '–';
-  const p = d.split('-');
-  if (p.length < 3) return d;
-  return `${p[2]}.${p[1]}.${p[0]}`;
-}
-
-function statusBadge(s) {
-  const map = {
-    'Anfrage': 'anfrage',
-    'Aktiv': 'aktiv',
-    'Abgeschlossen': 'abgeschlossen',
-    'Storniert': 'storniert'
-  };
-  const cls = map[s] || 'anfrage';
-  return `<span class="status status-${cls}"><span class="status-dot"></span>${s||'–'}</span>`;
-}
-
-function showToast(msg, err = false) {
+function showToast(msg, err=false){
   const t = document.getElementById('toast');
   t.textContent = msg;
-  t.style.borderColor = err ? 'var(--accent3)' : 'var(--accent)';
-  t.style.color = err ? 'var(--accent3)' : 'var(--accent)';
+  t.style.borderColor = err?'var(--accent3)':'var(--accent)';
+  t.style.color = err?'var(--accent3)':'var(--accent)';
   t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2800);
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+function calcStunden(von, bis){
+  if(!von || !bis) return 0;
+  const [vh,vm] = von.split(':').map(Number);
+  const [bh,bm] = bis.split(':').map(Number);
+  let diff = (bh*60+bm) - (vh*60+vm);
+  if (diff < 0) diff += 24*60;
+  return Math.round((diff/60)*100)/100;
+}
+function calcAuftragErfassungSumme(a){
+  return (a.erfassungen||[]).reduce((s,e)=>s+calcStunden(e.von,e.bis),0);
 }
 
-// ─── EXPORT / IMPORT ─────────────────────────────────────
-function exportData() {
+// ═══════════════════════════════════════════════════════
+// GENERIC MODAL
+// ═══════════════════════════════════════════════════════
+function openGenModal(title, bodyHTML, footerHTML){
+  document.getElementById('genTitle').textContent = title;
+  document.getElementById('genBody').innerHTML = bodyHTML;
+  document.getElementById('genFooter').innerHTML = footerHTML;
+  document.getElementById('genModal').classList.add('open');
+  document.getElementById('genModal').scrollTop = 0;
+  const modalEl = document.querySelector('#genModal .modal');
+  if (modalEl) modalEl.scrollTop = 0;
+}
+function closeGenModal(){ document.getElementById('genModal').classList.remove('open'); }
+function closeGenModalOutside(e){ if(e.target===document.getElementById('genModal')) closeGenModal(); }
+
+// ═══════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════
+function showPage(name, btn){
+  currentPage = name;
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item, .bottom-nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  if (btn) btn.classList.add('active');
+  const bnav = document.getElementById('bnav-'+name);
+  if (bnav) bnav.classList.add('active');
+
+  const fab = document.getElementById('fabBtn');
+  if (name==='auftraege' && window.innerWidth<=768){ fab.style.display='flex'; }
+  else if (name==='kunden' && window.innerWidth<=768){ fab.style.display='flex'; }
+  else { fab.style.display='none'; }
+
+  if (name==='dashboard') renderDashboard();
+  if (name==='auftraege') renderAuftraegeListe();
+  if (name==='kunden') renderKundenListe();
+}
+function fabAction(){
+  if (currentPage==='auftraege') openAuftragForm(null);
+  if (currentPage==='kunden') openKundeForm(null);
+}
+window.addEventListener('resize', ()=>{
+  const fab = document.getElementById('fabBtn');
+  const show = (currentPage==='auftraege'||currentPage==='kunden') && window.innerWidth<=768;
+  fab.style.display = show ? 'flex' : 'none';
+});
+
+// ═══════════════════════════════════════════════════════
+// LOGIN
+// ═══════════════════════════════════════════════════════
+function checkLogin(){
+  const input = document.getElementById('pwInput').value;
+  const err = document.getElementById('loginError');
+  if (input === getStoredPw()){
+    sessionStorage.setItem(SESSION_KEY,'1');
+    document.getElementById('loginScreen').classList.add('hidden');
+    err.textContent = '';
+    renderDashboard(); renderAuftraegeListe();
+  } else {
+    err.textContent = 'Falsches Passwort.';
+    const inp = document.getElementById('pwInput');
+    inp.classList.add('error'); inp.value='';
+    setTimeout(()=>inp.classList.remove('error'),400);
+  }
+}
+function showChangePw(){
+  const neu = prompt('Neues Passwort (mind. 4 Zeichen):');
+  if (!neu) return;
+  if (neu.length<4){ alert('Zu kurz!'); return; }
+  const confirmPw = prompt('Passwort wiederholen:');
+  if (neu!==confirmPw){ alert('Stimmt nicht überein.'); return; }
+  localStorage.setItem(PW_KEY, neu);
+  showToast('Passwort geändert ✓');
+}
+function logout(){ sessionStorage.removeItem(SESSION_KEY); location.reload(); }
+
+// ═══════════════════════════════════════════════════════
+// KUNDEN
+// ═══════════════════════════════════════════════════════
+function openKundeForm(id){
+  const editing = !!id;
+  const k = editing ? getKunde(id) : null;
+  const nr = editing ? k.kundenNr : nextNr('K', kunden, 'kundenNr');
+  const body = `
+    <div class="form-grid">
+      <div class="form-group"><label>Kundennummer</label><input type="text" value="${nr}" disabled></div>
+      <div class="form-group"><label>Firma</label><input type="text" id="kfFirma" value="${editing?esc(k.firma):''}" placeholder="optional"></div>
+      <div class="form-group"><label>Vorname</label><input type="text" id="kfVorname" value="${editing?esc(k.vorname):''}"></div>
+      <div class="form-group"><label>Nachname</label><input type="text" id="kfNachname" value="${editing?esc(k.nachname):''}"></div>
+      <div class="form-group full"><label>Adresse</label><textarea id="kfAdresse" placeholder="Straße, PLZ Ort">${editing?esc(k.adresse):''}</textarea></div>
+      <div class="form-group full"><label>Notizen</label><textarea id="kfNotizen" style="min-height:50px">${editing?esc(k.notizen):''}</textarea></div>
+    </div>`;
+  const footer = `
+    <button class="btn btn-ghost" onclick="${editing?`openKundeDetail('${id}')`:'closeGenModal()'}">Abbrechen</button>
+    <button class="btn btn-primary" onclick="saveKunde(${editing?`'${id}'`:'null'})">Speichern</button>`;
+  openGenModal(editing?'Kunde bearbeiten':'Neuer Kunde', body, footer);
+}
+
+function saveKunde(id){
+  const vorname = val('kfVorname'), nachname = val('kfNachname'), firma = val('kfFirma');
+  if (!vorname && !firma){ showToast('Vorname oder Firma erforderlich.', true); return; }
+  if (id){
+    const k = getKunde(id);
+    Object.assign(k, {vorname,nachname,firma,adresse:val('kfAdresse'),notizen:val('kfNotizen')});
+    saveKundenLS(); showToast('Kunde aktualisiert ✓');
+    openKundeDetail(id);
+  } else {
+    const neu = { id:genId(), kundenNr: nextNr('K',kunden,'kundenNr'), vorname, nachname, firma, adresse: val('kfAdresse'), notizen: val('kfNotizen'), createdAt: Date.now() };
+    kunden.unshift(neu); saveKundenLS(); showToast('Kunde angelegt ✓');
+    closeGenModal();
+  }
+  renderKundenListe(); renderDashboard();
+}
+
+function deleteKunde(id){
+  if (fahrzeuge.some(f=>f.kundeId===id)){
+    alert('Dieser Kunde hat noch Fahrzeuge im Pool. Bitte zuerst die Fahrzeuge löschen.');
+    return;
+  }
+  if (!confirm('Kunde wirklich löschen?')) return;
+  kunden = kunden.filter(k=>k.id!==id);
+  saveKundenLS(); closeGenModal(); renderKundenListe(); renderDashboard();
+  showToast('Kunde gelöscht.');
+}
+
+function openKundeDetail(id){
+  const k = getKunde(id); if(!k) return;
+  const fz = fahrzeuge.filter(f=>f.kundeId===id);
+  const body = `
+    <div class="detail-grid">
+      <div class="detail-field"><label>Kundennr.</label><div class="val mono">${k.kundenNr}</div></div>
+      <div class="detail-field"><label>Firma</label><div class="val">${esc(k.firma)||'–'}</div></div>
+      <div class="detail-field"><label>Name</label><div class="val">${esc(k.vorname)} ${esc(k.nachname)}</div></div>
+      <div class="detail-field full"><label>Adresse</label><div class="val" style="white-space:pre-wrap">${esc(k.adresse)||'–'}</div></div>
+      ${k.notizen?`<div class="detail-field full"><label>Notizen</label><div class="val" style="white-space:pre-wrap;color:var(--text-dim)">${esc(k.notizen)}</div></div>`:''}
+    </div>
+    <div class="section-title" style="display:flex;justify-content:space-between;align-items:center">
+      <span>Fahrzeugpool (${fz.length})</span>
+      <button class="btn btn-primary btn-sm" onclick="openFahrzeugForm(null,'${id}')">+ Fahrzeug</button>
+    </div>
+    ${renderFahrzeugPoolHTML(fz)}`;
+  const footer = `
+    <button class="btn btn-danger btn-sm" onclick="deleteKunde('${id}')">Löschen</button>
+    <button class="btn btn-ghost" onclick="closeGenModal()">Schließen</button>
+    <button class="btn btn-primary btn-sm" onclick="openKundeForm('${id}')">Bearbeiten</button>`;
+  openGenModal(kundeName(k), body, footer);
+}
+
+function renderFahrzeugPoolHTML(list){
+  if (list.length===0) return `<div class="empty-state" style="padding:24px"><div class="icon">🚗</div><p>Noch keine Fahrzeuge.</p></div>`;
+  return `<div class="fahrzeug-grid">` + list.map(f=>`
+    <div class="fahrzeug-card" onclick="openFahrzeugDetail('${f.id}')">
+      <div class="fahrzeug-plate">${esc(f.kennzeichen)||'–'}</div>
+      <div class="fahrzeug-model">${esc(f.hersteller)} ${esc(f.modell)}</div>
+      <div class="fahrzeug-year text-dim">${f.baujahr||'–'}</div>
+    </div>`).join('') + `</div>`;
+}
+
+function renderKundenListe(){
+  const rows = kunden.map(k=>{
+    const fz = fahrzeuge.filter(f=>f.kundeId===k.id);
+    const auf = auftraege.filter(a=>a.kundeId===k.id);
+    const umsatz = auf.reduce((s,a)=>s+(a.status!=='Storniert'?a.betrag||0:0),0);
+    return {k, fzCount:fz.length, aufCount:auf.length, umsatz};
+  });
+
+  const dtbody = document.getElementById('kundenTableDesktop');
+  const mlist = document.getElementById('kundenTableMobile');
+  if (rows.length===0){
+    const empty = `<div class="empty-state"><div class="icon">👤</div><p>Noch keine Kunden angelegt.</p></div>`;
+    dtbody.innerHTML = `<tr><td colspan="5">${empty}</td></tr>`;
+    mlist.innerHTML = empty;
+    return;
+  }
+  dtbody.innerHTML = rows.map(r=>`
+    <tr onclick="openKundeDetail('${r.k.id}')">
+      <td class="mono">${r.k.kundenNr}</td>
+      <td><strong>${esc(kundeName(r.k))}</strong></td>
+      <td class="mono">${r.fzCount}</td>
+      <td class="mono">${r.aufCount}</td>
+      <td class="mono" style="color:var(--accent)">€ ${fmt(r.umsatz)}</td>
+    </tr>`).join('');
+  mlist.innerHTML = rows.map(r=>`
+    <div class="mobile-card" onclick="openKundeDetail('${r.k.id}')">
+      <div class="mobile-card-top"><div class="mobile-card-name">${esc(kundeName(r.k))}</div><div class="mobile-card-nr">${r.k.kundenNr}</div></div>
+      <div class="mobile-card-bottom"><div class="text-dim" style="font-size:11px">${r.fzCount} Fahrzeuge · ${r.aufCount} Aufträge</div><div class="mobile-card-betrag">€ ${fmt(r.umsatz)}</div></div>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+// FAHRZEUGE
+// ═══════════════════════════════════════════════════════
+function openFahrzeugForm(id, kundeId){
+  const editing = !!id;
+  const f = editing ? getFahrzeug(id) : null;
+  const kid = editing ? f.kundeId : kundeId;
+  const body = `
+    <div class="form-grid">
+      <div class="form-group"><label>Kennzeichen *</label><input type="text" id="ffKennzeichen" value="${editing?esc(f.kennzeichen):''}" placeholder="D-AB 1234"></div>
+      <div class="form-group"><label>Baujahr</label><input type="number" id="ffBaujahr" value="${editing?f.baujahr||'':''}" placeholder="2020"></div>
+      <div class="form-group"><label>Hersteller</label><input type="text" id="ffHersteller" value="${editing?esc(f.hersteller):''}" placeholder="VW"></div>
+      <div class="form-group"><label>Modell</label><input type="text" id="ffModell" value="${editing?esc(f.modell):''}" placeholder="Golf"></div>
+      <div class="form-group"><label>Motor</label><input type="text" id="ffMotor" value="${editing?esc(f.motor):''}" placeholder="2.0 TDI"></div>
+      <div class="form-group"><label>Getriebe</label><input type="text" id="ffGetriebe" value="${editing?esc(f.getriebe):''}" placeholder="6-Gang manuell"></div>
+      <div class="form-group full"><label>Fahrgestellnummer (FIN)</label><input type="text" id="ffFin" value="${editing?esc(f.fin):''}"></div>
+      <div class="form-group"><label>Feld 2.1 (Typ)</label><input type="text" id="ffFeld21" value="${editing?esc(f.feld21):''}"></div>
+      <div class="form-group"><label>Feld 2.2 (Variante)</label><input type="text" id="ffFeld22" value="${editing?esc(f.feld22):''}"></div>
+      <div class="form-group full"><label>Notizen</label><textarea id="ffNotizen" style="min-height:50px">${editing?esc(f.notizen):''}</textarea></div>
+    </div>`;
+  const footer = `
+    <button class="btn btn-ghost" onclick="${editing?`openFahrzeugDetail('${id}')`:`openKundeDetail('${kid}')`}">Abbrechen</button>
+    <button class="btn btn-primary" onclick="saveFahrzeug(${editing?`'${id}'`:'null'}, '${kid}')">Speichern</button>`;
+  openGenModal(editing?'Fahrzeug bearbeiten':'Neues Fahrzeug', body, footer);
+}
+
+function saveFahrzeug(id, kundeId){
+  const kennzeichen = val('ffKennzeichen');
+  if (!kennzeichen){ showToast('Kennzeichen ist Pflicht.', true); return; }
+  if (id){
+    const f = getFahrzeug(id);
+    Object.assign(f, {
+      kennzeichen, baujahr: val('ffBaujahr'), hersteller: val('ffHersteller'), modell: val('ffModell'),
+      motor: val('ffMotor'), getriebe: val('ffGetriebe'), fin: val('ffFin'),
+      feld21: val('ffFeld21'), feld22: val('ffFeld22'), notizen: val('ffNotizen')
+    });
+    saveFahrzeugeLS(); showToast('Fahrzeug aktualisiert ✓');
+  } else {
+    const neu = {
+      id: genId(), kundeId, kennzeichen, baujahr: val('ffBaujahr'), hersteller: val('ffHersteller'), modell: val('ffModell'),
+      motor: val('ffMotor'), getriebe: val('ffGetriebe'), fin: val('ffFin'),
+      feld21: val('ffFeld21'), feld22: val('ffFeld22'), notizen: val('ffNotizen'), createdAt: Date.now()
+    };
+    fahrzeuge.unshift(neu); saveFahrzeugeLS(); showToast('Fahrzeug angelegt ✓');
+  }
+  openKundeDetail(kundeId); renderKundenListe();
+}
+
+function deleteFahrzeug(id){
+  if (auftraege.some(a=>a.fahrzeugId===id)){
+    alert('Für dieses Fahrzeug existieren noch Aufträge. Bitte zuerst die Aufträge löschen.');
+    return;
+  }
+  const f = getFahrzeug(id);
+  if (!confirm('Fahrzeug wirklich löschen?')) return;
+  const kundeId = f.kundeId;
+  fahrzeuge = fahrzeuge.filter(x=>x.id!==id);
+  saveFahrzeugeLS(); showToast('Fahrzeug gelöscht.');
+  openKundeDetail(kundeId); renderKundenListe();
+}
+
+function openFahrzeugDetail(id){
+  const f = getFahrzeug(id); if(!f) return;
+  const k = getKunde(f.kundeId);
+  const auf = auftraege.filter(a=>a.fahrzeugId===id).sort((a,b)=>(b.datum||'').localeCompare(a.datum||''));
+  const body = `
+    <div class="detail-field full" style="margin-bottom:12px">
+      <label>Kunde</label>
+      <div class="val link" onclick="openKundeDetail('${f.kundeId}')">${esc(kundeName(k))} →</div>
+    </div>
+    <div class="detail-grid">
+      <div class="detail-field"><label>Kennzeichen</label><div class="val mono">${esc(f.kennzeichen)||'–'}</div></div>
+      <div class="detail-field"><label>Baujahr</label><div class="val">${f.baujahr||'–'}</div></div>
+      <div class="detail-field"><label>Hersteller</label><div class="val">${esc(f.hersteller)||'–'}</div></div>
+      <div class="detail-field"><label>Modell</label><div class="val">${esc(f.modell)||'–'}</div></div>
+      <div class="detail-field"><label>Motor</label><div class="val">${esc(f.motor)||'–'}</div></div>
+      <div class="detail-field"><label>Getriebe</label><div class="val">${esc(f.getriebe)||'–'}</div></div>
+      <div class="detail-field full"><label>FIN</label><div class="val mono">${esc(f.fin)||'–'}</div></div>
+      <div class="detail-field"><label>Feld 2.1</label><div class="val">${esc(f.feld21)||'–'}</div></div>
+      <div class="detail-field"><label>Feld 2.2</label><div class="val">${esc(f.feld22)||'–'}</div></div>
+      ${f.notizen?`<div class="detail-field full"><label>Notizen</label><div class="val" style="white-space:pre-wrap;color:var(--text-dim)">${esc(f.notizen)}</div></div>`:''}
+    </div>
+    <div class="section-title" style="display:flex;justify-content:space-between;align-items:center">
+      <span>Aufträge (${auf.length})</span>
+      <button class="btn btn-primary btn-sm" onclick="auftragFormReturnTo={type:'fahrzeug',id:'${id}'}; openAuftragForm(null, {kundeId:'${f.kundeId}', fahrzeugId:'${id}'})">+ Auftrag</button>
+    </div>
+    ${auf.length===0 ? `<div class="empty-state" style="padding:20px"><div class="icon">📋</div><p>Noch keine Aufträge.</p></div>` :
+      `<div>` + auf.map(a=>`
+        <div class="select-step-item" onclick="openAuftragDetail('${a.id}')" style="margin-bottom:6px">
+          <div class="t1">${esc(a.auftragNr)} ${statusBadge(a.status)}</div>
+          <div class="t2">${formatDate(a.datum)} · € ${fmt(a.betrag)}</div>
+        </div>`).join('') + `</div>`}
+  `;
+  const footer = `
+    <button class="btn btn-danger btn-sm" onclick="deleteFahrzeug('${id}')">Löschen</button>
+    <button class="btn btn-ghost" onclick="openKundeDetail('${f.kundeId}')">Zurück</button>
+    <button class="btn btn-primary btn-sm" onclick="openFahrzeugForm('${id}')">Bearbeiten</button>`;
+  openGenModal(fahrzeugLabel(f), body, footer);
+}
+
+// ═══════════════════════════════════════════════════════
+// AUFTRÄGE
+// ═══════════════════════════════════════════════════════
+function kundeOptionsHTML(selectedId){
+  if (kunden.length===0) return '<option value="">– keine Kunden –</option>';
+  return kunden.map(k=>`<option value="${k.id}" ${k.id===selectedId?'selected':''}>${esc(kundeName(k))} (${k.kundenNr})</option>`).join('');
+}
+function fahrzeugOptionsHTML(kundeId, selectedId){
+  const list = fahrzeuge.filter(f=>f.kundeId===kundeId);
+  if (list.length===0) return '<option value="">– keine Fahrzeuge –</option>';
+  return list.map(f=>`<option value="${f.id}" ${f.id===selectedId?'selected':''}>${esc(fahrzeugLabel(f))}</option>`).join('');
+}
+function onAuftragKundeChange(){
+  const kid = val('afKunde');
+  document.getElementById('afFahrzeug').innerHTML = fahrzeugOptionsHTML(kid, null);
+}
+
+function openAuftragForm(id, prefill){
+  if (kunden.length===0){
+    alert('Bitte zuerst einen Kunden anlegen.');
+    openKundeForm(null);
+    return;
+  }
+  const editing = !!id;
+  const a = editing ? getAuftrag(id) : null;
+  const kundeId = editing ? a.kundeId : (prefill ? prefill.kundeId : kunden[0].id);
+  const fahrzeugId = editing ? a.fahrzeugId : (prefill ? prefill.fahrzeugId : '');
+  const auftragNr = editing ? a.auftragNr : nextNr('A', auftraege, 'auftragNr');
+
+  if (!prefill) auftragFormReturnTo = null;
+
+  const body = `
+    <div class="form-grid">
+      <div class="form-group"><label>Kunde *</label><select id="afKunde" onchange="onAuftragKundeChange()">${kundeOptionsHTML(kundeId)}</select></div>
+      <div class="form-group"><label>Fahrzeug *</label><select id="afFahrzeug">${fahrzeugOptionsHTML(kundeId, fahrzeugId)}</select></div>
+      <div class="form-group"><label>Auftragsnummer</label><input type="text" id="afAuftragNr" value="${esc(auftragNr)}"></div>
+      <div class="form-group"><label>Status</label>
+        <select id="afStatus">
+          <option value="Anfrage" ${editing&&a.status==='Anfrage'?'selected':''}>Anfrage</option>
+          <option value="Aktiv" ${editing&&a.status==='Aktiv'?'selected':''}>Aktiv</option>
+          <option value="Abgeschlossen" ${editing&&a.status==='Abgeschlossen'?'selected':''}>Abgeschlossen</option>
+          <option value="Storniert" ${editing&&a.status==='Storniert'?'selected':''}>Storniert</option>
+        </select>
+      </div>
+      <div class="form-group full"><label>Anfrage / Beschreibung</label><textarea id="afAnfrage">${editing?esc(a.anfrage):''}</textarea></div>
+      <div class="form-group full"><label>Erbrachte Arbeiten</label><textarea id="afArbeiten">${editing?esc(a.arbeiten):''}</textarea></div>
+      <div class="form-group"><label>Geschätzte Zeit (h)</label><input type="number" id="afZeit" value="${editing?a.zeit||'':''}" min="0" step="0.5"></div>
+      <div class="form-group"><label>Betrag (€)</label><input type="number" id="afBetrag" value="${editing?a.betrag||'':''}" min="0" step="0.01"></div>
+      <div class="form-group"><label>Ausgaben (€)</label><input type="number" id="afAusgaben" value="${editing?a.ausgaben||'':''}" min="0" step="0.01"></div>
+      <div class="form-group"><label>Datum</label><input type="date" id="afDatum" value="${editing?a.datum:new Date().toISOString().slice(0,10)}"></div>
+      <div class="form-group full"><label>Notizen</label><textarea id="afNotizen" style="min-height:50px">${editing?esc(a.notizen):''}</textarea></div>
+    </div>`;
+  const cancelAction = prefill ? `openFahrzeugDetail('${prefill.fahrzeugId}')` : (editing ? `openAuftragDetail('${id}')` : 'closeGenModal()');
+  const footer = `
+    <button class="btn btn-ghost" onclick="${cancelAction}">Abbrechen</button>
+    <button class="btn btn-primary" onclick="saveAuftrag(${editing?`'${id}'`:'null'})">Speichern</button>`;
+  openGenModal(editing?'Auftrag bearbeiten':'Neuer Auftrag', body, footer);
+}
+
+function saveAuftrag(id){
+  const kundeId = val('afKunde'), fahrzeugId = val('afFahrzeug'), auftragNr = val('afAuftragNr');
+  if (!kundeId || !fahrzeugId){ showToast('Kunde und Fahrzeug sind Pflicht.', true); return; }
+  if (!auftragNr){ showToast('Auftragsnummer erforderlich.', true); return; }
+
   const data = {
-    version: 1,
-    exportDatum: new Date().toISOString(),
-    auftraege: auftraege
+    id: id || genId(), auftragNr, kundeId, fahrzeugId,
+    status: val('afStatus'), anfrage: val('afAnfrage'), arbeiten: val('afArbeiten'),
+    zeit: parseFloat(val('afZeit'))||0, betrag: parseFloat(val('afBetrag'))||0, ausgaben: parseFloat(val('afAusgaben'))||0,
+    datum: val('afDatum'), notizen: val('afNotizen'),
+    erfassungen: id ? (getAuftrag(id)?.erfassungen || []) : [],
+    createdAt: id ? (getAuftrag(id)?.createdAt || Date.now()) : Date.now()
   };
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
+  if (id){
+    auftraege[auftraege.findIndex(x=>x.id===id)] = data;
+    showToast('Gespeichert ✓');
+  } else {
+    auftraege.unshift(data);
+    showToast('Auftrag angelegt ✓');
+  }
+  saveAuftraegeLS();
+  renderAuftraegeListe(); renderDashboard();
+
+  if (auftragFormReturnTo && auftragFormReturnTo.type==='fahrzeug'){
+    const rid = auftragFormReturnTo.id; auftragFormReturnTo = null;
+    openFahrzeugDetail(rid);
+  } else {
+    closeGenModal();
+  }
+}
+
+function openAuftragDetail(id){
+  const a = getAuftrag(id); if(!a) return;
+  const k = getKunde(a.kundeId), f = getFahrzeug(a.fahrzeugId);
+  const sumH = calcAuftragErfassungSumme(a);
+  const body = `
+    <div class="detail-grid">
+      <div class="detail-field"><label>Auftragsnr.</label><div class="val mono">${esc(a.auftragNr)}</div></div>
+      <div class="detail-field"><label>Status</label><div class="val">${statusBadge(a.status)}</div></div>
+      <div class="detail-field"><label>Kunde</label><div class="val link" onclick="openKundeDetail('${a.kundeId}')">${esc(kundeName(k))} →</div></div>
+      <div class="detail-field"><label>Fahrzeug</label><div class="val link" onclick="openFahrzeugDetail('${a.fahrzeugId}')">${esc(fahrzeugLabel(f))} →</div></div>
+      <div class="detail-field"><label>Datum</label><div class="val">${formatDate(a.datum)}</div></div>
+      <div class="detail-field"><label>Geschätzte Zeit</label><div class="val mono">${a.zeit?a.zeit+' h':'–'}</div></div>
+      <div class="detail-field"><label>Betrag</label><div class="val mono" style="color:var(--accent)">${a.betrag?'€ '+fmt(a.betrag):'–'}</div></div>
+      <div class="detail-field"><label>Ausgaben</label><div class="val mono" style="color:var(--accent3)">${a.ausgaben?'€ '+fmt(a.ausgaben):'–'}</div></div>
+      ${a.anfrage?`<div class="detail-field full"><label>Anfrage</label><div class="val" style="white-space:pre-wrap;font-size:13px">${esc(a.anfrage)}</div></div>`:''}
+      ${a.arbeiten?`<div class="detail-field full"><label>Arbeiten</label><div class="val" style="white-space:pre-wrap;font-size:13px">${esc(a.arbeiten)}</div></div>`:''}
+      ${a.notizen?`<div class="detail-field full"><label>Notizen</label><div class="val" style="white-space:pre-wrap;font-size:13px;color:var(--text-dim)">${esc(a.notizen)}</div></div>`:''}
+    </div>
+    <div class="sum-header"><span>⏱ Erfasste Zeit</span><span class="val">${sumH.toFixed(2)} h</span></div>
+    <button class="btn btn-ghost btn-block" onclick="openErfassungListe('${id}')">Erfassungen anzeigen (${(a.erfassungen||[]).length})</button>
+  `;
+  const footer = `
+    <button class="btn btn-danger btn-sm" onclick="deleteAuftrag('${id}')">Löschen</button>
+    <button class="btn btn-ghost" onclick="closeGenModal()">Schließen</button>
+    <button class="btn btn-primary btn-sm" onclick="openAuftragForm('${id}')">Bearbeiten</button>`;
+  openGenModal(a.auftragNr, body, footer);
+}
+
+function deleteAuftrag(id){
+  if (!confirm('Auftrag wirklich löschen?')) return;
+  auftraege = auftraege.filter(x=>x.id!==id);
+  saveAuftraegeLS(); closeGenModal(); renderAuftraegeListe(); renderDashboard();
+  showToast('Gelöscht.');
+}
+
+function renderAuftraegeListe(){
+  const search = (document.getElementById('searchInput')?.value||'').toLowerCase();
+  const filterStatus = document.getElementById('filterStatus')?.value||'';
+  const filterYear = document.getElementById('filterYear')?.value||'';
+
+  const years = [...new Set(auftraege.map(a=>a.datum?.slice(0,4)).filter(Boolean))].sort().reverse();
+  const sel = document.getElementById('filterYear');
+  if (sel){ const cur = sel.value; sel.innerHTML = '<option value="">Jahr</option>' + years.map(y=>`<option value="${y}" ${y===cur?'selected':''}>${y}</option>`).join(''); }
+
+  const filtered = auftraege.filter(a=>{
+    const k = getKunde(a.kundeId), f = getFahrzeug(a.fahrzeugId);
+    const ms = !search || [a.auftragNr, kundeName(k), f?.kennzeichen, a.anfrage].some(v=>(v||'').toLowerCase().includes(search));
+    const mst = !filterStatus || a.status===filterStatus;
+    const my = !filterYear || (a.datum||'').startsWith(filterYear);
+    return ms && mst && my;
+  });
+
+  const dtbody = document.getElementById('mainTableDesktop');
+  const mlist = document.getElementById('mainTableMobile');
+  if (filtered.length===0){
+    const empty = `<div class="empty-state"><div class="icon">📋</div><p>Keine Aufträge gefunden.</p></div>`;
+    dtbody.innerHTML = `<tr><td colspan="8">${empty}</td></tr>`;
+    mlist.innerHTML = empty;
+    return;
+  }
+  dtbody.innerHTML = filtered.map(a=>{
+    const k = getKunde(a.kundeId), f = getFahrzeug(a.fahrzeugId);
+    return `<tr onclick="openAuftragDetail('${a.id}')">
+      <td class="mono">${esc(a.auftragNr)}</td>
+      <td><strong>${esc(kundeName(k))}</strong></td>
+      <td class="mono text-dim">${esc(f?.kennzeichen)||'–'}</td>
+      <td class="mono">${a.zeit?a.zeit+'h':'–'}</td>
+      <td class="mono" style="color:var(--accent)">${a.betrag?'€ '+fmt(a.betrag):'–'}</td>
+      <td>${statusBadge(a.status)}</td>
+      <td class="text-dim">${formatDate(a.datum)}</td>
+      <td onclick="event.stopPropagation()"><button class="btn btn-ghost btn-sm" onclick="openAuftragForm('${a.id}')">✎</button></td>
+    </tr>`;
+  }).join('');
+  mlist.innerHTML = filtered.map(a=>{
+    const k = getKunde(a.kundeId), f = getFahrzeug(a.fahrzeugId);
+    return `<div class="mobile-card" onclick="openAuftragDetail('${a.id}')">
+      <div class="mobile-card-top"><div><div class="mobile-card-name">${esc(kundeName(k))}</div><div class="mobile-card-nr">${esc(a.auftragNr)} · ${esc(f?.kennzeichen)||'–'}</div></div>${statusBadge(a.status)}</div>
+      <div class="mobile-card-bottom"><div class="mobile-card-betrag">${a.betrag?'€ '+fmt(a.betrag):'–'}</div><div class="mobile-card-date">${formatDate(a.datum)}</div></div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+// ERFASSUNG (Zeiterfassung pro Auftrag)
+// ═══════════════════════════════════════════════════════
+function openErfassungAuswahl(){
+  const offene = auftraege.filter(a=>a.status!=='Abgeschlossen' && a.status!=='Storniert')
+    .sort((a,b)=>(b.datum||'').localeCompare(a.datum||''));
+  const body = offene.length===0
+    ? `<div class="empty-state"><div class="icon">⏱</div><p>Keine offenen Aufträge vorhanden.</p></div>`
+    : `<div class="select-step-list">` + offene.map(a=>{
+        const k = getKunde(a.kundeId), f = getFahrzeug(a.fahrzeugId);
+        const sum = calcAuftragErfassungSumme(a);
+        return `<div class="select-step-item" onclick="openErfassungListe('${a.id}')">
+          <div class="t1">${esc(a.auftragNr)} · ${esc(kundeName(k))} ${statusBadge(a.status)}</div>
+          <div class="t2">${esc(fahrzeugLabel(f))} · bisher ${sum.toFixed(2)} h erfasst</div>
+        </div>`;
+      }).join('') + `</div>`;
+  openGenModal('Erfassung – Auftrag wählen', body, `<button class="btn btn-ghost" onclick="closeGenModal()">Schließen</button>`);
+}
+
+function openErfassungListe(auftragId){
+  const a = getAuftrag(auftragId); if(!a) return;
+  const k = getKunde(a.kundeId), f = getFahrzeug(a.fahrzeugId);
+  const sumH = calcAuftragErfassungSumme(a);
+  const erf = [...(a.erfassungen||[])].sort((x,y)=>(y.datum||'').localeCompare(x.datum||''));
+  const body = `
+    <div class="sum-header"><span>Summe Stunden (${erf.length} Erfassungen)</span><span class="val">${sumH.toFixed(2)} h</span></div>
+    <button class="btn btn-primary btn-block" style="margin-bottom:14px" onclick="openErfassungForm('${auftragId}', null)">+ Weitere Erfassung</button>
+    ${erf.length===0 ? `<div class="empty-state"><div class="icon">⏱</div><p>Noch keine Erfassungen.</p></div>` :
+      erf.map(e=>`
+        <div class="erf-row">
+          <div class="erf-row-body" onclick="openErfassungForm('${auftragId}','${e.id}')">
+            <div class="t1" style="font-weight:600;font-size:13px">${formatDate(e.datum)} · ${esc(e.von)}–${esc(e.bis)} Uhr <span class="mono" style="color:var(--accent)">(${calcStunden(e.von,e.bis).toFixed(2)} h)</span></div>
+            <div class="t2" style="font-size:12px;color:var(--text-dim);margin-top:3px">${esc(e.taetigkeit)||'–'}</div>
+          </div>
+        </div>`).join('')}
+  `;
+  const footer = `
+    <button class="btn btn-ghost" onclick="openErfassungAuswahl()">Zurück</button>
+    <button class="btn btn-ghost" onclick="closeGenModal()">Schließen</button>`;
+  openGenModal(`Erfassung · ${a.auftragNr} (${esc(kundeName(k))})`, body, footer);
+}
+
+function openErfassungForm(auftragId, erfassungId){
+  const a = getAuftrag(auftragId); if(!a) return;
+  const editing = !!erfassungId;
+  const e = editing ? a.erfassungen.find(x=>x.id===erfassungId) : null;
+  const body = `
+    <div class="form-grid">
+      <div class="form-group"><label>Datum</label><input type="date" id="efDatum" value="${editing?e.datum:new Date().toISOString().slice(0,10)}"></div>
+      <div class="form-group"></div>
+      <div class="form-group"><label>Uhrzeit von</label><input type="time" id="efVon" value="${editing?e.von:''}"></div>
+      <div class="form-group"><label>Uhrzeit bis</label><input type="time" id="efBis" value="${editing?e.bis:''}"></div>
+      <div class="form-group full"><label>Tätigkeit</label><textarea id="efTaetigkeit" placeholder="Was wurde gemacht?">${editing?esc(e.taetigkeit):''}</textarea></div>
+    </div>`;
+  const deleteBtn = editing ? `<button class="btn btn-danger btn-sm" onclick="deleteErfassung('${auftragId}','${erfassungId}')">Löschen</button>` : '';
+  const footer = `
+    ${deleteBtn}
+    <button class="btn btn-ghost" onclick="openErfassungListe('${auftragId}')">Abbrechen</button>
+    <button class="btn btn-primary" onclick="saveErfassung('${auftragId}', ${editing?`'${erfassungId}'`:'null'})">Speichern</button>`;
+  openGenModal(editing?'Erfassung bearbeiten':'Weitere Erfassung', body, footer);
+}
+
+function saveErfassung(auftragId, erfassungId){
+  const datum = val('efDatum'), von = val('efVon'), bis = val('efBis'), taetigkeit = val('efTaetigkeit');
+  if (!datum || !von || !bis){ showToast('Datum, Von und Bis sind Pflicht.', true); return; }
+  const a = getAuftrag(auftragId);
+  if (!a.erfassungen) a.erfassungen = [];
+  if (erfassungId){
+    const e = a.erfassungen.find(x=>x.id===erfassungId);
+    Object.assign(e, {datum, von, bis, taetigkeit});
+    showToast('Erfassung aktualisiert ✓');
+  } else {
+    a.erfassungen.push({ id: genId(), datum, von, bis, taetigkeit });
+    showToast('Erfassung gespeichert ✓');
+  }
+  saveAuftraegeLS();
+  openErfassungListe(auftragId);
+}
+
+function deleteErfassung(auftragId, erfassungId){
+  if (!confirm('Erfassung wirklich löschen?')) return;
+  const a = getAuftrag(auftragId);
+  a.erfassungen = a.erfassungen.filter(x=>x.id!==erfassungId);
+  saveAuftraegeLS(); showToast('Erfassung gelöscht.');
+  openErfassungListe(auftragId);
+}
+
+// ═══════════════════════════════════════════════════════
+// RECHNUNG ERSTELLEN
+// ═══════════════════════════════════════════════════════
+function openRechnungAuswahl(){
+  const body = `
+    <div class="rechnung-choice">
+      <div class="rechnung-choice-btn" onclick="openRechnungManuell()">
+        <div class="title">📝 Manuell erstellen</div>
+        <div class="sub">Kunde & Fahrzeug wählen, Tätigkeit und Betrag frei eingeben.</div>
+      </div>
+      <div class="rechnung-choice-btn" onclick="openRechnungAuftrag()">
+        <div class="title">🧾 Auftrag & Erfassung</div>
+        <div class="sub">Kunde → Fahrzeug → Auftrag wählen und erfasste Zeiten abrechnen.</div>
+      </div>
+    </div>`;
+  openGenModal('Rechnung erstellen', body, `<button class="btn btn-ghost" onclick="closeGenModal()">Abbrechen</button>`);
+}
+
+// ── Manuell ──────────────────────────────────────────────
+function openRechnungManuell(){
+  if (kunden.length===0){ alert('Bitte zuerst einen Kunden anlegen.'); openKundeForm(null); return; }
+  rq = { kundeId: kunden[0].id, fahrzeugId: '', satz: rq.satz||'' };
+  renderRechnungManuell();
+}
+function onRmKundeChange(){
+  rq.kundeId = val('rmKunde'); rq.fahrzeugId = '';
+  renderRechnungManuell();
+}
+function renderRechnungManuell(){
+  const fzList = fahrzeuge.filter(f=>f.kundeId===rq.kundeId);
+  const body = `
+    <div class="form-grid">
+      <div class="form-group"><label>Kunde *</label><select id="rmKunde" onchange="onRmKundeChange()">${kundeOptionsHTML(rq.kundeId)}</select></div>
+      <div class="form-group"><label>Fahrzeug *</label><select id="rmFahrzeug">${fzList.length===0?'<option value="">– keine Fahrzeuge –</option>':fahrzeugOptionsHTML(rq.kundeId, rq.fahrzeugId)}</select></div>
+      <div class="form-group full"><label>Tätigkeit</label><textarea id="rmTaetigkeit" placeholder="Beschreibung der Leistung"></textarea></div>
+      <div class="form-group"><label>Zeit (Stunden)</label><input type="number" id="rmStunden" min="0" step="0.25" value="1" oninput="updateRmSumme()"></div>
+      <div class="form-group"><label>Betrag (€/h)</label><input type="number" id="rmSatz" min="0" step="1" value="${esc(rq.satz)}" oninput="rq.satz=this.value;updateRmSumme()"></div>
+    </div>
+    <div class="sum-header" style="margin-top:14px"><span>Gesamtbetrag</span><span class="val" id="rmSumme">€ 0,00</span></div>`;
+  const footer = `
+    <button class="btn btn-ghost" onclick="openRechnungAuswahl()">Zurück</button>
+    <button class="btn btn-primary" onclick="submitRechnungManuell()">PDF erstellen</button>`;
+  openGenModal('Rechnung · Manuell', body, footer);
+  updateRmSumme();
+}
+function updateRmSumme(){
+  const s = parseFloat(val('rmStunden'))||0, r = parseFloat(val('rmSatz'))||0;
+  const el = document.getElementById('rmSumme');
+  if (el) el.textContent = '€ ' + fmt(s*r);
+}
+function submitRechnungManuell(){
+  const kundeId = val('rmKunde'), fahrzeugId = val('rmFahrzeug');
+  const taetigkeit = val('rmTaetigkeit') || 'Erbrachte Leistung';
+  const stunden = parseFloat(val('rmStunden'))||0, satz = parseFloat(val('rmSatz'))||0;
+  if (!kundeId || !fahrzeugId){ showToast('Kunde und Fahrzeug erforderlich.', true); return; }
+  if (stunden<=0 || satz<=0){ showToast('Zeit und Satz müssen größer 0 sein.', true); return; }
+  const positionen = [{ taetigkeit, stunden, satz, betrag: Math.round(stunden*satz*100)/100 }];
+  generateAndSaveRechnung({ typ:'manuell', kundeId, fahrzeugId, auftragId:null, positionen });
+}
+
+// ── Auftrag & Erfassung ─────────────────────────────────
+function openRechnungAuftrag(){
+  if (kunden.length===0){ alert('Bitte zuerst einen Kunden anlegen.'); openKundeForm(null); return; }
+  rq = { kundeId: kunden[0].id, fahrzeugId: '', auftragId: '', satz: rq.satz||'' };
+  renderRechnungAuftrag();
+}
+function onRqKundeChange(){ rq.kundeId = val('rqKunde'); rq.fahrzeugId=''; rq.auftragId=''; renderRechnungAuftrag(); }
+function onRqFahrzeugChange(){ rq.fahrzeugId = val('rqFahrzeug'); rq.auftragId=''; renderRechnungAuftrag(); }
+function onRqAuftragChange(){ rq.auftragId = val('rqAuftrag'); renderRechnungAuftrag(); }
+function toggleAlleErf(master){
+  document.querySelectorAll('.erf-check').forEach(cb=>cb.checked = master.checked);
+  updateRqSumme();
+}
+function updateRqSumme(){
+  const satz = parseFloat(val('rqSatz'))||0;
+  let stunden = 0;
+  document.querySelectorAll('.erf-check:checked').forEach(cb=>{ stunden += parseFloat(cb.dataset.stunden)||0; });
+  const el = document.getElementById('rqSumme');
+  if (el) el.textContent = '€ ' + fmt(stunden*satz) + ' (' + stunden.toFixed(2) + ' h)';
+}
+
+function renderRechnungAuftrag(){
+  const fzList = fahrzeuge.filter(f=>f.kundeId===rq.kundeId);
+  const aufList = fahrzeuge.length ? auftraege.filter(a=>a.fahrzeugId===rq.fahrzeugId) : [];
+  const auftrag = rq.auftragId ? getAuftrag(rq.auftragId) : null;
+
+  let erfSection = '';
+  if (auftrag){
+    const erf = auftrag.erfassungen || [];
+    if (erf.length===0){
+      erfSection = `<div class="empty-state" style="padding:20px"><div class="icon">⏱</div><p>Für diesen Auftrag liegen noch keine Erfassungen vor.</p></div>`;
+    } else {
+      erfSection = `
+        <div style="display:flex;align-items:center;gap:8px;margin:14px 0 8px">
+          <input type="checkbox" class="erf-check" id="rqAlle" onchange="toggleAlleErf(this)" style="width:18px;height:18px;accent-color:var(--accent)">
+          <label style="text-transform:none;font-size:13px;font-weight:500;color:var(--text)" for="rqAlle">Alle auswählen</label>
+        </div>` +
+        erf.map(e=>`
+          <div class="erf-row">
+            <input type="checkbox" class="erf-check" data-stunden="${calcStunden(e.von,e.bis)}" data-taetigkeit="${esc(e.taetigkeit)}" data-datum="${e.datum}" onchange="updateRqSumme()">
+            <div class="erf-row-body">
+              <div style="font-weight:600;font-size:13px">${formatDate(e.datum)} · ${esc(e.von)}–${esc(e.bis)} <span class="mono" style="color:var(--accent)">(${calcStunden(e.von,e.bis).toFixed(2)} h)</span></div>
+              <div style="font-size:12px;color:var(--text-dim);margin-top:2px">${esc(e.taetigkeit)||'–'}</div>
+            </div>
+          </div>`).join('') +
+        `<div class="form-group" style="margin-top:10px"><label>Betrag (€/h)</label><input type="number" id="rqSatz" min="0" step="1" value="${esc(rq.satz)}" oninput="rq.satz=this.value;updateRqSumme()"></div>
+         <div class="sum-header" style="margin-top:10px"><span>Gesamtbetrag</span><span class="val" id="rqSumme">€ 0,00</span></div>`;
+    }
+  }
+
+  const body = `
+    <div class="form-grid">
+      <div class="form-group"><label>Kunde *</label><select id="rqKunde" onchange="onRqKundeChange()">${kundeOptionsHTML(rq.kundeId)}</select></div>
+      <div class="form-group"><label>Fahrzeug *</label><select id="rqFahrzeug" onchange="onRqFahrzeugChange()">${fzList.length===0?'<option value="">– keine Fahrzeuge –</option>':fahrzeugOptionsHTML(rq.kundeId, rq.fahrzeugId)}</select></div>
+      <div class="form-group full"><label>Auftrag *</label>
+        <select id="rqAuftrag" onchange="onRqAuftragChange()">
+          <option value="">– bitte wählen –</option>
+          ${aufList.map(a=>`<option value="${a.id}" ${a.id===rq.auftragId?'selected':''}>${esc(a.auftragNr)} · ${formatDate(a.datum)}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    ${erfSection}
+  `;
+  const footer = `
+    <button class="btn btn-ghost" onclick="openRechnungAuswahl()">Zurück</button>
+    <button class="btn btn-primary" onclick="submitRechnungAuftrag()">PDF erstellen</button>`;
+  openGenModal('Rechnung · Auftrag & Erfassung', body, footer);
+  if (auftrag && (auftrag.erfassungen||[]).length>0) updateRqSumme();
+}
+
+function submitRechnungAuftrag(){
+  const kundeId = val('rqKunde'), fahrzeugId = val('rqFahrzeug'), auftragId = val('rqAuftrag');
+  const satz = parseFloat(val('rqSatz'))||0;
+  if (!kundeId || !fahrzeugId || !auftragId){ showToast('Bitte Kunde, Fahrzeug und Auftrag wählen.', true); return; }
+  const checked = [...document.querySelectorAll('.erf-check:checked')].filter(cb=>cb.id!=='rqAlle');
+  if (checked.length===0){ showToast('Bitte mindestens eine Erfassung wählen.', true); return; }
+  if (satz<=0){ showToast('Bitte Stundensatz eingeben.', true); return; }
+  const positionen = checked.map(cb=>{
+    const stunden = parseFloat(cb.dataset.stunden)||0;
+    return { taetigkeit: `${formatDate(cb.dataset.datum)}: ${cb.dataset.taetigkeit||'Arbeitszeit'}`, stunden, satz, betrag: Math.round(stunden*satz*100)/100 };
+  });
+  generateAndSaveRechnung({ typ:'auftrag', kundeId, fahrzeugId, auftragId, positionen });
+}
+
+// ── PDF-Generierung ──────────────────────────────────────
+function generateAndSaveRechnung(data){
+  const rechNr = nextNr('R', rechnungen, 'rechNr');
+  const gesamt = data.positionen.reduce((s,p)=>s+p.betrag,0);
+  const rechnung = {
+    id: genId(), rechNr, datum: new Date().toISOString().slice(0,10),
+    kundeId: data.kundeId, fahrzeugId: data.fahrzeugId, auftragId: data.auftragId||null,
+    typ: data.typ, positionen: data.positionen, gesamt
+  };
+  rechnungen.unshift(rechnung); saveRechnungenLS();
+  try { generatePDF(rechnung); } catch(e){ console.error(e); showToast('PDF-Fehler: '+e.message, true); return; }
+  closeGenModal();
+  showToast('Rechnung erstellt & PDF heruntergeladen ✓');
+}
+
+function generatePDF(rechnung){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  const k = getKunde(rechnung.kundeId), f = getFahrzeug(rechnung.fahrzeugId);
+
+  doc.setFont('helvetica','bold'); doc.setFontSize(22);
+  doc.setTextColor(20,20,20);
+  doc.text('Rechnung', 15, 22);
+
+  doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(80,80,80);
+  doc.text(`Rechnungsnr.: ${rechnung.rechNr}`, 15, 32);
+  doc.text(`Datum: ${formatDate(rechnung.datum)}`, 15, 37);
+  if (f) doc.text(`Fahrzeug: ${f.kennzeichen||''} – ${f.hersteller||''} ${f.modell||''}`.trim(), 15, 42);
+
+  doc.setFont('helvetica','bold'); doc.setFontSize(10); doc.setTextColor(20,20,20);
+  doc.text('Rechnungsempfänger:', 120, 32);
+  doc.setFont('helvetica','normal');
+  let ry = 37;
+  const kLines = [];
+  if (k.firma) kLines.push(k.firma);
+  const nm = `${k.vorname||''} ${k.nachname||''}`.trim();
+  if (nm) kLines.push(nm);
+  if (k.adresse) doc.splitTextToSize(k.adresse, 70).forEach(l=>kLines.push(l));
+  kLines.forEach(l=>{ doc.text(l, 120, ry); ry+=5; });
+
+  let y = 60;
+  doc.setFillColor(240,240,240);
+  doc.rect(15, y-6, 180, 8, 'F');
+  doc.setFont('helvetica','bold'); doc.setFontSize(9);
+  doc.text('Tätigkeit', 17, y);
+  doc.text('Std.', 130, y);
+  doc.text('Satz (€/h)', 150, y);
+  doc.text('Betrag (€)', 178, y);
+  y += 10;
+
+  doc.setFont('helvetica','normal');
+  rechnung.positionen.forEach(p=>{
+    const lines = doc.splitTextToSize(p.taetigkeit || '-', 105);
+    doc.text(lines, 17, y);
+    doc.text(String(p.stunden.toFixed(2)), 130, y);
+    doc.text(fmt(p.satz), 150, y);
+    doc.text(fmt(p.betrag), 178, y);
+    y += Math.max(6, lines.length*5) + 3;
+    if (y > 260){ doc.addPage(); y = 20; }
+  });
+
+  y += 4;
+  doc.setDrawColor(200,200,200);
+  doc.line(15, y, 195, y);
+  y += 8;
+  doc.setFont('helvetica','bold'); doc.setFontSize(12);
+  doc.text('Gesamtbetrag:', 130, y);
+  doc.text(`€ ${fmt(rechnung.gesamt)}`, 178, y);
+
+  y += 20;
+  doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(140,140,140);
+  doc.text('Erstellt mit CodeWork Auftragsverwaltung.', 15, y);
+
+  doc.save(`Rechnung-${rechnung.rechNr}.pdf`);
+}
+
+// ═══════════════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════════════
+function renderDashboard(){
+  const years = [...new Set(auftraege.map(a=>a.datum?.slice(0,4)).filter(Boolean))].sort().reverse();
+  if (!years.includes(String(selectedYear)) && years.length>0) selectedYear = parseInt(years[0]);
+  const allYears = years.length>0 ? years : [new Date().getFullYear()];
+  document.getElementById('yearTabs').innerHTML = allYears.map(y=>`<button class="year-tab ${y==selectedYear?'active':''}" onclick="selectedYear=${y};renderDashboard()">${y}</button>`).join('');
+
+  const yd = auftraege.filter(a=>(a.datum||'').startsWith(String(selectedYear)));
+  const einnahmen = yd.reduce((s,a)=>s+(a.status!=='Storniert'?a.betrag||0:0),0);
+  const ausgaben  = yd.reduce((s,a)=>s+(a.status!=='Storniert'?a.ausgaben||0:0),0);
+  const gewinn = einnahmen - ausgaben;
+  const nAuftraege = yd.filter(a=>a.status!=='Anfrage').length;
+  const nAnfragen  = yd.filter(a=>a.status==='Anfrage').length;
+  const nStunden   = yd.reduce((s,a)=>s+calcAuftragErfassungSumme(a),0);
+
+  document.getElementById('kpiGrid').innerHTML = [
+    ['Jahresumsatz','€ '+fmt(einnahmen),String(selectedYear),'var(--accent)'],
+    ['Einnahmen','€ '+fmt(einnahmen),'Netto','var(--accent)'],
+    ['Ausgaben','€ '+fmt(ausgaben),'Kosten','var(--accent3)'],
+    ['Gewinn','€ '+fmt(gewinn),'Einnahmen – Kosten', gewinn>=0?'var(--accent)':'var(--accent3)'],
+    ['Aufträge',String(nAuftraege),'Gesamt','var(--accent2)'],
+    ['Anfragen',String(nAnfragen),'Offen','var(--accent2)'],
+    ['Erfasste Zeit',nStunden.toFixed(1)+' h','Aus Erfassungen','var(--gold)'],
+  ].map(([label,val,sub,ac])=>`
+    <div class="kpi-card" style="--card-accent:${ac}">
+      <div class="kpi-label">${label}</div>
+      <div class="kpi-value" style="${label==='Gewinn'?'color:'+ac:''}">${val}</div>
+      <div class="kpi-sub">${sub}</div>
+    </div>`).join('');
+
+  const months = ['J','F','M','A','M','J','J','A','S','O','N','D'];
+  const monthly = Array.from({length:12},(_,i)=>{
+    const m = String(i+1).padStart(2,'0');
+    const items = yd.filter(a=>(a.datum||'').startsWith(`${selectedYear}-${m}`));
+    return { u:items.reduce((s,a)=>s+(a.status!=='Storniert'?a.betrag||0:0),0), c:items.filter(a=>a.status!=='Anfrage').length };
+  });
+  const maxU = Math.max(...monthly.map(m=>m.u),1), maxC = Math.max(...monthly.map(m=>m.c),1);
+  document.getElementById('barChartUmsatz').innerHTML = monthly.map((m,i)=>`<div class="bar-wrap"><div class="bar-spacer"><div class="bar" style="height:${m.u/maxU*100}%" title="${m.u}€"></div></div><div class="bar-label">${months[i]}</div></div>`).join('');
+  document.getElementById('barChartAuftraege').innerHTML = monthly.map((m,i)=>`<div class="bar-wrap"><div class="bar-spacer"><div class="bar" style="height:${m.c/maxC*100}%;background:var(--accent2)" title="${m.c}"></div></div><div class="bar-label">${months[i]}</div></div>`).join('');
+
+  const recent = [...auftraege].sort((a,b)=>(b.datum||'').localeCompare(a.datum||'')).slice(0,6);
+  const empty = `<div class="empty-state"><div class="icon">📋</div><p>Noch keine Aufträge.</p></div>`;
+  document.getElementById('recentTableDesktop').innerHTML = recent.length===0 ? `<tr><td colspan="5">${empty}</td></tr>` :
+    recent.map(a=>{ const k=getKunde(a.kundeId); return `<tr onclick="openAuftragDetail('${a.id}')"><td class="mono">${esc(a.auftragNr)}</td><td>${esc(kundeName(k))}</td><td>${statusBadge(a.status)}</td><td class="mono" style="color:var(--accent)">${a.betrag?'€ '+fmt(a.betrag):'–'}</td><td class="text-dim">${formatDate(a.datum)}</td></tr>`; }).join('');
+  document.getElementById('recentTableMobile').innerHTML = recent.length===0 ? empty :
+    recent.map(a=>{ const k=getKunde(a.kundeId); return `<div class="mobile-card" onclick="openAuftragDetail('${a.id}')"><div class="mobile-card-top"><div><div class="mobile-card-name">${esc(kundeName(k))}</div><div class="mobile-card-nr">${esc(a.auftragNr)}</div></div>${statusBadge(a.status)}</div><div class="mobile-card-bottom"><div class="mobile-card-betrag">${a.betrag?'€ '+fmt(a.betrag):'–'}</div><div class="mobile-card-date">${formatDate(a.datum)}</div></div></div>`; }).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+// EXPORT / IMPORT
+// ═══════════════════════════════════════════════════════
+function exportData(){
+  const data = { version:2, exportDatum:new Date().toISOString(), kunden, fahrzeuge, auftraege, rechnungen };
+  const blob = new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
   const a = document.createElement('a');
-  const datum = new Date().toISOString().slice(0, 10);
-  a.href = url;
-  a.download = `codework-backup-${datum}.json`;
+  a.href = URL.createObjectURL(blob);
+  a.download = `codework-backup-${new Date().toISOString().slice(0,10)}.json`;
   a.click();
-  URL.revokeObjectURL(url);
   showToast('Backup exportiert ✓');
 }
 
-function importData(event) {
+function importData(event){
   const file = event.target.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = (e) => {
+  reader.onload = e => {
     try {
       const data = JSON.parse(e.target.result);
-      if (!data.auftraege || !Array.isArray(data.auftraege)) {
-        showToast('Ungültige Backup-Datei.', true);
-        return;
+      if (data.version === 2 && Array.isArray(data.kunden)){
+        if (!confirm(`${data.kunden.length} Kunden, ${data.fahrzeuge.length} Fahrzeuge, ${data.auftraege.length} Aufträge importieren?`)) return;
+        const exK = new Set(kunden.map(k=>k.id)), exF = new Set(fahrzeuge.map(f=>f.id)), exA = new Set(auftraege.map(a=>a.id)), exR = new Set(rechnungen.map(r=>r.id));
+        kunden = [...kunden, ...data.kunden.filter(k=>!exK.has(k.id))];
+        fahrzeuge = [...fahrzeuge, ...data.fahrzeuge.filter(f=>!exF.has(f.id))];
+        auftraege = [...auftraege, ...data.auftraege.filter(a=>!exA.has(a.id))];
+        rechnungen = [...rechnungen, ...(data.rechnungen||[]).filter(r=>!exR.has(r.id))];
+        saveKundenLS(); saveFahrzeugeLS(); saveAuftraegeLS(); saveRechnungenLS();
+        renderDashboard(); renderAuftraegeListe(); renderKundenListe();
+        showToast('Backup importiert ✓');
+      } else if (Array.isArray(data.auftraege)){
+        // Alte Version (v1, flache Struktur ohne Kunden/Fahrzeuge) – migrieren
+        if (!confirm(`${data.auftraege.length} alte Aufträge gefunden. Automatisch zu Kunden/Fahrzeugen migrieren?`)) return;
+        let neuK=0, neuA=0;
+        data.auftraege.forEach(alt=>{
+          const name = alt.kunde || 'Unbekannt';
+          let k = kunden.find(x=>kundeName(x)===name);
+          if (!k){ k = {id:genId(), kundenNr:nextNr('K',kunden,'kundenNr'), vorname:name, nachname:'', firma:'', adresse:'', notizen:'Migriert aus altem Backup', createdAt:Date.now()}; kunden.push(k); neuK++; }
+          let f = fahrzeuge.find(x=>x.kundeId===k.id && x.kennzeichen==='Unbekannt');
+          if (!f){ f = {id:genId(), kundeId:k.id, kennzeichen:'Unbekannt', baujahr:'', hersteller:'', modell:'', motor:'', getriebe:'', fin:'', feld21:'', feld22:'', notizen:'Platzhalter aus Migration', createdAt:Date.now()}; fahrzeuge.push(f); }
+          auftraege.push({ id: genId(), auftragNr: alt.auftragNr || nextNr('A',auftraege,'auftragNr'), kundeId:k.id, fahrzeugId:f.id, status:alt.status||'Anfrage', anfrage:alt.anfrage||'', arbeiten:alt.arbeiten||'', zeit:alt.zeit||0, betrag:alt.betrag||0, ausgaben:alt.ausgaben||0, datum:alt.datum||'', notizen:alt.notizen||'', erfassungen:[], createdAt:Date.now() });
+          neuA++;
+        });
+        saveKundenLS(); saveFahrzeugeLS(); saveAuftraegeLS();
+        renderDashboard(); renderAuftraegeListe(); renderKundenListe();
+        showToast(`Migriert: ${neuK} Kunden, ${neuA} Aufträge ✓`);
+      } else {
+        showToast('Ungültige Datei.', true);
       }
-      if (!confirm(`${data.auftraege.length} Aufträge importieren? Bestehende Daten werden dabei zusammengeführt.`)) return;
-      // Merge: existing IDs behalten, neue hinzufügen
-      const existingIds = new Set(auftraege.map(a => a.id));
-      const newEntries = data.auftraege.filter(a => !existingIds.has(a.id));
-      auftraege = [...auftraege, ...newEntries];
-      save();
-      renderDashboard();
-      renderTable();
-      showToast(`${newEntries.length} neue Aufträge importiert ✓`);
-    } catch {
-      showToast('Fehler beim Lesen der Datei.', true);
-    }
+    } catch(err){ console.error(err); showToast('Fehler beim Import.', true); }
     event.target.value = '';
   };
   reader.readAsText(file);
 }
 
-// ─── PASSWORTSCHUTZ ──────────────────────────────────────
-const PW_KEY = 'codework_pw';
-const SESSION_KEY = 'codework_session';
-const DEFAULT_PW = 'codework';
-
-function getStoredPw() {
-  return localStorage.getItem(PW_KEY) || DEFAULT_PW;
-}
-
-function checkLogin() {
-  const input = document.getElementById('pwInput').value;
-  const err = document.getElementById('loginError');
-  if (input === getStoredPw()) {
-    sessionStorage.setItem(SESSION_KEY, '1');
-    document.getElementById('loginScreen').classList.add('hidden');
-    err.textContent = '';
-    renderDashboard();
-    renderTable();
-  } else {
-    err.textContent = 'Falsches Passwort. Bitte erneut versuchen.';
-    const inp = document.getElementById('pwInput');
-    inp.classList.add('error');
-    inp.value = '';
-    setTimeout(() => inp.classList.remove('error'), 400);
-  }
-}
-
-function showChangePw() {
-  const neu = prompt('Neues Passwort eingeben (mind. 4 Zeichen):');
-  if (neu === null) return;
-  if (neu.length < 4) { alert('Passwort zu kurz! Mindestens 4 Zeichen.'); return; }
-  const confirm = prompt('Passwort wiederholen:');
-  if (neu !== confirm) { alert('Passwörter stimmen nicht überein.'); return; }
-  localStorage.setItem(PW_KEY, neu);
-  alert('✅ Passwort wurde geändert!');
-}
-
-// Logout-Button in Sidebar einbauen
-document.querySelector('.sidebar-bottom').innerHTML += `
-  <button onclick="logout()" style="margin-top:12px;background:none;border:1px solid var(--border);color:var(--text-faint);border-radius:6px;padding:6px 10px;font-size:11px;cursor:pointer;width:100%;font-family:'DM Sans',sans-serif;" onmouseover="this.style.color='var(--accent3)'" onmouseout="this.style.color='var(--text-faint)'">🔒 Abmelden</button>
-`;
-
-function logout() {
-  sessionStorage.removeItem(SESSION_KEY);
-  location.reload();
-}
-
-// Session prüfen beim Start
-if (!sessionStorage.getItem(SESSION_KEY)) {
-  // Login anzeigen, App nicht laden
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+if (!sessionStorage.getItem(SESSION_KEY)){
   document.getElementById('pwInput').focus();
 } else {
   document.getElementById('loginScreen').classList.add('hidden');
-}
-
-// ─── INIT ────────────────────────────────────────────────
-if (sessionStorage.getItem(SESSION_KEY)) {
   renderDashboard();
-  renderTable();
+  renderAuftraegeListe();
 }
-
-// ─── SERVICE WORKER ──────────────────────────────────────
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
 </body>
