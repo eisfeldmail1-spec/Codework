@@ -128,6 +128,10 @@ body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text)
 .erf-row { display:flex; align-items:flex-start; gap:10px; padding:10px 12px; background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); margin-bottom:8px; }
 .erf-row-body { flex:1; cursor:pointer; }
 .erf-check { width:18px; height:18px; margin-top:2px; accent-color:var(--accent); flex-shrink:0; }
+.erf-mode-toggle { display:flex; gap:6px; margin-top:8px; }
+.erf-mode-btn { padding:4px 10px; border-radius:20px; font-size:11px; font-weight:500; cursor:pointer; border:1px solid var(--border); background:transparent; color:var(--text-dim); font-family:'DM Sans',sans-serif; }
+.erf-mode-btn.active { background:var(--accent); color:#0a0c11; border-color:var(--accent); }
+.erf-pauschal-input { margin-top:8px; width:100%; max-width:180px; }
 .sum-header { display:flex; justify-content:space-between; align-items:center; padding:10px 14px; background:var(--surface2); border-radius:var(--radius-sm); margin-bottom:12px; font-weight:600; }
 .sum-header .val { font-family:'DM Mono',monospace; color:var(--accent); font-size:16px; }
 
@@ -1100,7 +1104,7 @@ function submitRechnungManuell(){
   if (!kundeId || !fahrzeugId){ showToast('Kunde und Fahrzeug erforderlich.', true); return; }
   if (stunden<=0 || satz<=0){ showToast('Zeit und Satz müssen größer 0 sein.', true); return; }
   if (!leistungsdatum){ showToast('Leistungsdatum ist Pflicht.', true); return; }
-  const positionen = [{ taetigkeit, stunden, satz, betrag: Math.round(stunden*satz*100)/100 }];
+  const positionen = [{ taetigkeit, menge:stunden, einheit:'Std.', einzelpreis:satz, betrag: Math.round(stunden*satz*100)/100 }];
   generateAndSaveRechnung({ typ:'manuell', kundeId, fahrzeugId, auftragId:null, positionen, leistungsdatum, leistungsdatumLabel: formatDate(leistungsdatum) });
 }
 
@@ -1124,15 +1128,41 @@ function onRqKundeChange(){ rq.kundeId = val('rqKunde'); rq.fahrzeugId=''; rq.au
 function onRqFahrzeugChange(){ rq.fahrzeugId = val('rqFahrzeug'); rq.auftragId=''; syncRqDefaults(); renderRechnungAuftrag(); }
 function onRqAuftragChange(){ rq.auftragId = val('rqAuftrag'); renderRechnungAuftrag(); }
 function toggleAlleErf(master){
-  document.querySelectorAll('.erf-check').forEach(cb=>cb.checked = master.checked);
+  document.querySelectorAll('.erf-check').forEach(cb=>{ if(cb.id!=='rqAlle') cb.checked = master.checked; });
+  updateRqSumme();
+}
+function setErfMode(btn, mode){
+  const row = btn.closest('.erf-row');
+  row.querySelectorAll('.erf-mode-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const cb = row.querySelector('.erf-check');
+  cb.dataset.mode = mode;
+  const pInput = row.querySelector('.erf-pauschal-input');
+  if (pInput) pInput.style.display = mode==='pauschal' ? 'block' : 'none';
   updateRqSumme();
 }
 function updateRqSumme(){
   const satz = parseFloat(val('rqSatz'))||0;
-  let stunden = 0;
-  document.querySelectorAll('.erf-check:checked').forEach(cb=>{ stunden += parseFloat(cb.dataset.stunden)||0; });
+  let summe = 0, stundenSumme = 0, pauschalCount = 0;
+  document.querySelectorAll('.erf-row').forEach(row=>{
+    const cb = row.querySelector('.erf-check');
+    if (!cb || !cb.checked) return;
+    const mode = cb.dataset.mode || 'zeit';
+    if (mode==='pauschal'){
+      const pInput = row.querySelector('.erf-pauschal-input');
+      summe += parseFloat(pInput ? pInput.value : 0)||0;
+      pauschalCount++;
+    } else {
+      const stunden = parseFloat(cb.dataset.stunden)||0;
+      stundenSumme += stunden;
+      summe += stunden*satz;
+    }
+  });
   const el = document.getElementById('rqSumme');
-  if (el) el.textContent = '€ ' + fmt(stunden*satz) + ' (' + stunden.toFixed(2) + ' h)';
+  let detail = [];
+  if (stundenSumme>0) detail.push(stundenSumme.toFixed(2)+' h');
+  if (pauschalCount>0) detail.push(pauschalCount+'× Pauschal');
+  if (el) el.textContent = '€ ' + fmt(summe) + (detail.length ? ' ('+detail.join(' + ')+')' : '');
 }
 
 function renderRechnungAuftrag(){
@@ -1148,18 +1178,23 @@ function renderRechnungAuftrag(){
     } else {
       erfSection = `
         <div style="display:flex;align-items:center;gap:8px;margin:14px 0 8px">
-          <input type="checkbox" class="erf-check" id="rqAlle" onchange="toggleAlleErf(this)" style="width:18px;height:18px;accent-color:var(--accent)">
+          <input type="checkbox" id="rqAlle" onchange="toggleAlleErf(this)" style="width:18px;height:18px;accent-color:var(--accent)">
           <label style="text-transform:none;font-size:13px;font-weight:500;color:var(--text)" for="rqAlle">Alle auswählen</label>
         </div>` +
         erf.map(e=>`
           <div class="erf-row">
-            <input type="checkbox" class="erf-check" data-stunden="${calcStunden(e.von,e.bis)}" data-taetigkeit="${esc(e.taetigkeit)}" data-datum="${e.datum}" onchange="updateRqSumme()">
+            <input type="checkbox" class="erf-check" data-mode="zeit" data-stunden="${calcStunden(e.von,e.bis)}" data-taetigkeit="${esc(e.taetigkeit)}" data-datum="${e.datum}" onchange="updateRqSumme()">
             <div class="erf-row-body">
               <div style="font-weight:600;font-size:13px">${formatDate(e.datum)} · ${esc(e.von)}–${esc(e.bis)} <span class="mono" style="color:var(--accent)">(${calcStunden(e.von,e.bis).toFixed(2)} h)</span></div>
               <div style="font-size:12px;color:var(--text-dim);margin-top:2px">${esc(e.taetigkeit)||'–'}</div>
+              <div class="erf-mode-toggle">
+                <button type="button" class="erf-mode-btn active" onclick="setErfMode(this,'zeit')">⏱ Zeit</button>
+                <button type="button" class="erf-mode-btn" onclick="setErfMode(this,'pauschal')">💰 Pauschal</button>
+              </div>
+              <input type="number" class="erf-pauschal-input" style="display:none" placeholder="Pauschalbetrag (€)" min="0" step="1" oninput="updateRqSumme()">
             </div>
           </div>`).join('') +
-        `<div class="form-group" style="margin-top:10px"><label>Betrag (€/h)</label><input type="number" id="rqSatz" min="0" step="1" value="${esc(rq.satz)}" oninput="rq.satz=this.value;updateRqSumme()"></div>
+        `<div class="form-group" style="margin-top:10px"><label>Betrag (€/h) für zeitbasierte Positionen</label><input type="number" id="rqSatz" min="0" step="1" value="${esc(rq.satz)}" oninput="rq.satz=this.value;updateRqSumme()"></div>
          <div class="sum-header" style="margin-top:10px"><span>Gesamtbetrag</span><span class="val" id="rqSumme">€ 0,00</span></div>`;
     }
   }
@@ -1188,15 +1223,33 @@ function submitRechnungAuftrag(){
   const kundeId = val('rqKunde'), fahrzeugId = val('rqFahrzeug'), auftragId = val('rqAuftrag');
   const satz = parseFloat(val('rqSatz'))||0;
   if (!kundeId || !fahrzeugId || !auftragId){ showToast('Bitte Kunde, Fahrzeug und Auftrag wählen.', true); return; }
-  const checked = [...document.querySelectorAll('.erf-check:checked')].filter(cb=>cb.id!=='rqAlle');
-  if (checked.length===0){ showToast('Bitte mindestens eine Erfassung wählen.', true); return; }
-  if (satz<=0){ showToast('Bitte Stundensatz eingeben.', true); return; }
-  const positionen = checked.map(cb=>{
-    const stunden = parseFloat(cb.dataset.stunden)||0;
-    return { taetigkeit: `${formatDate(cb.dataset.datum)}: ${cb.dataset.taetigkeit||'Arbeitszeit'}`, stunden, satz, betrag: Math.round(stunden*satz*100)/100 };
+
+  const rows = [...document.querySelectorAll('.erf-row')].filter(row=>{
+    const cb = row.querySelector('.erf-check');
+    return cb && cb.checked;
   });
+  if (rows.length===0){ showToast('Bitte mindestens eine Erfassung wählen.', true); return; }
+
+  const positionen = [];
+  let hatZeitPosition = false;
+  for (const row of rows){
+    const cb = row.querySelector('.erf-check');
+    const mode = cb.dataset.mode || 'zeit';
+    if (mode==='pauschal'){
+      const pInput = row.querySelector('.erf-pauschal-input');
+      const betrag = parseFloat(pInput ? pInput.value : 0)||0;
+      if (betrag<=0){ showToast('Bitte für alle Pauschal-Positionen einen Betrag > 0 eingeben.', true); return; }
+      positionen.push({ taetigkeit: `${formatDate(cb.dataset.datum)}: ${cb.dataset.taetigkeit||'Arbeitszeit'}`, menge:1, einheit:'Pauschal', einzelpreis:betrag, betrag: Math.round(betrag*100)/100 });
+    } else {
+      hatZeitPosition = true;
+      const stunden = parseFloat(cb.dataset.stunden)||0;
+      positionen.push({ taetigkeit: `${formatDate(cb.dataset.datum)}: ${cb.dataset.taetigkeit||'Arbeitszeit'}`, menge:stunden, einheit:'Std.', einzelpreis:satz, betrag: Math.round(stunden*satz*100)/100 });
+    }
+  }
+  if (hatZeitPosition && satz<=0){ showToast('Bitte Stundensatz für zeitbasierte Positionen eingeben.', true); return; }
+
   // Leistungsdatum: Datum bzw. Zeitraum aus den gewählten Erfassungen ableiten (Pflichtangabe §14 UStG)
-  const datumsListe = checked.map(cb=>cb.dataset.datum).filter(Boolean).sort();
+  const datumsListe = rows.map(row=>row.querySelector('.erf-check').dataset.datum).filter(Boolean).sort();
   const minD = datumsListe[0], maxD = datumsListe[datumsListe.length-1];
   const leistungsdatumLabel = (minD===maxD) ? formatDate(minD) : `${formatDate(minD)} – ${formatDate(maxD)}`;
   generateAndSaveRechnung({ typ:'auftrag', kundeId, fahrzeugId, auftragId, positionen, leistungsdatum:minD, leistungsdatumLabel });
@@ -1267,7 +1320,7 @@ function generatePDF(rechnung){
 
   // ── Positionstabelle ──
   let y = 92;
-  const colPos=marginL, colLeistung=marginL+12, colMenge=134, colEinzel=152, colGesamt=189;
+  const colPos=marginL, colLeistung=marginL+12, colMenge=138, colEinzel=163, colGesamt=189;
   doc.setFillColor(221,221,221);
   doc.rect(marginL, y-5.5, marginR-marginL, 8, 'F');
   doc.setFont('helvetica','bold'); doc.setFontSize(9);
@@ -1280,11 +1333,14 @@ function generatePDF(rechnung){
 
   doc.setFont('helvetica','normal');
   rechnung.positionen.forEach((p,idx)=>{
-    const lines = doc.splitTextToSize(p.taetigkeit || '-', 108);
+    const lines = doc.splitTextToSize(p.taetigkeit || '-', 100);
+    const mengeText = p.einheit==='Std.'
+      ? String(p.menge.toFixed(2)).replace('.',',') + ' Std.'
+      : 'Pauschal';
     doc.text(String(idx+1), colPos, y);
     doc.text(lines, colLeistung, y);
-    doc.text(String(p.stunden.toFixed(2)).replace('.',','), colMenge, y, {align:'center'});
-    doc.text(fmt(p.satz), colEinzel, y, {align:'center'});
+    doc.text(mengeText, colMenge, y, {align:'center'});
+    doc.text(fmt(p.einzelpreis), colEinzel, y, {align:'center'});
     doc.text(fmt(p.betrag), colGesamt, y, {align:'right'});
     y += Math.max(6, lines.length*5) + 2;
     if (y > 250){ doc.addPage(); y = 20; }
